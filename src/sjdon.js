@@ -19,10 +19,9 @@ function parseSJDON([type = React.Fragment, ...rest]) {
     const props = Object.assign({}, ...rest.filter(isProp))
     const children = rest.filter(item => !isProp(item))
 
-    const repr = React.createElement(type, props,
+    return React.createElement(type, props,
         ...children.map(ch => Array.isArray(ch) ? parseSJDON(ch) : ch)
     )
-    return repr
 }
 
 
