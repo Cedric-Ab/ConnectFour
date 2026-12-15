@@ -59,6 +59,38 @@ const CurrentPlayerDisplay = sjdon(({board}) => {
         `It's ${playerToProperName(currentPlayer)}s Turn`]
 })
 
+function getUndoRedoButtons(board, setBoard, undo, redo) {
+    const canUndo = undo.length > 0
+    const canRedo = redo.length > 0
+
+    const undoAction = () => {
+        if (canUndo) {
+            const previousBoard = undo.pop()
+            redo.push(board)
+            setBoard(previousBoard)
+        }
+    }
+    const redoAction = () => {
+        if (canRedo) {
+            const nextBoard = redo.pop()
+            undo.push(board)
+            setBoard(nextBoard)
+        }
+    }
+
+    return [
+        ["button", {onClick: undoAction, disabled: !canUndo}, "Undo"],
+        ["button", {onClick: redoAction, disabled: !canRedo}, "Redo"]
+    ]
+}
+
+const UndoRedoControls = sjdon(({board, setBoard, undo, redo}) => {
+    return [
+        "div", {className: "undoRedoControls"},
+        ...getUndoRedoButtons(board, setBoard, undo, redo)
+    ]
+})
+
 const RestartButton = sjdon(({restart}) => {
     return ["button", {onClick: restart}, "Restart"]
 })
@@ -75,7 +107,12 @@ const WinnerDisplay = sjdon(({winner, restart}) => {
 })
 
 const Main = sjdon(function ({board, setBoard}) {
+    const undo = React.useRef([])
+    const redo = React.useRef([])
+
     const restart = () => {
+        undo.current.length = 0
+        redo.current.length = 0
         setBoard(createEmptyBoard())
     }
 
@@ -83,9 +120,22 @@ const Main = sjdon(function ({board, setBoard}) {
     if (winner) {
         return [WinnerDisplay, {winner, restart}]
     }
+
+    const setBoardWithHistory = (newBoard) => {
+        undo.current.push(board)
+        if (redo.current.length !== 0) {
+            if (!boardEquals(redo.current.pop(), newBoard)) {
+                redo.current.length = 0
+            }
+        }
+        setBoard(newBoard)
+    }
+
     return ["div",
-        [BoardDisplay, {board, setBoard: setBoard}],
         [CurrentPlayerDisplay, {board}],
+        [BoardDisplay, {board, setBoard: setBoardWithHistory}],
+        [UndoRedoControls, {board, setBoard: setBoard, undo: undo.current, redo: redo.current}],
+        [RestartButton, {restart}]
     ]
 })
 
