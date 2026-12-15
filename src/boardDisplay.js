@@ -9,14 +9,14 @@ const Cell = sjdon(({value, onClick}) => {
     ]
 })
 
-export const BoardDisplay = sjdon(({board, setBoard}) => {
+export const BoardDisplay = sjdon(({board}) => {
 
     const setCell = (row, col, value = undefined) => {
         if (value === undefined) {
             value = board.getCurrentPlayer()
         }
         if (value != null) {
-            setBoard(board.withCell(row, col, value));
+            board.set(row, col, value)
         } else {
             console.log(`Cannot set cell at (${row}, ${col}) because there is no current player`)
         }

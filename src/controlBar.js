@@ -1,27 +1,9 @@
 import {sjdon} from "./sjdon";
 
-export const ControlBar = sjdon(({board, setBoard, undo, redo, restart}) => {
-    const canUndo = undo.length > 0
-    const canRedo = redo.length > 0
-
-    const undoAction = () => {
-        if (canUndo) {
-            const previousBoard = undo.pop()
-            redo.push(board)
-            setBoard(previousBoard)
-        }
-    }
-    const redoAction = () => {
-        if (canRedo) {
-            const nextBoard = redo.pop()
-            undo.push(board)
-            setBoard(nextBoard)
-        }
-    }
-
+export const ControlBar = sjdon(({model}) => {
     return ["div", {className: "controlBar"},
-        ["button", {onClick: undoAction, disabled: !canUndo}, "Undo"],
-        ["button", {onClick: redoAction, disabled: !canRedo}, "Redo"],
-        ["button", {onClick: restart, disabled: board.isEmpty()}, "Restart"],
+        ["button", {onClick: model.undo, disabled: !model.canUndo()}, "Undo"],
+        ["button", {onClick: model.redo, disabled: !model.canRedo()}, "Redo"],
+        ["button", {onClick: model.clear, disabled: model.isEmpty()}, "Restart"],
     ]
 })

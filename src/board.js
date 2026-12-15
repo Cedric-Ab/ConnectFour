@@ -10,11 +10,25 @@ export class Board {
     _state
 
     constructor(content = undefined) {
-        this._state = content ? content : Board.emptyBoard()
+        this._state = content ? content : Board._emptyBoardContent()
     }
 
     get(row, col) {
         return this._state[row][col]
+    }
+
+    _copyOfState() {
+        return this._state.map(row => row.slice())
+    }
+
+    _copyOfStateWith(row, col, value) {
+        const newState = this._copyOfState()
+        newState[row][col] = value
+        return newState
+    }
+
+    with(row, col, value) {
+        return new Board(this._copyOfStateWith(row, col, value))
     }
 
     _checkAllFields(checker) {
@@ -26,16 +40,6 @@ export class Board {
             }
         }
         return true
-    }
-
-    _copyOfState() {
-        return this._state.map(row => row.slice())
-    }
-
-    withCell(row, col, value) {
-        const newState = this._copyOfState()
-        newState[row][col] = value
-        return new Board(newState)
     }
 
     isEmpty() {
@@ -179,7 +183,7 @@ export class Board {
         }
     }
 
-    static emptyBoard() {
+    static _emptyBoardContent() {
         return Array(height).fill(null).map(() => Array(width).fill(null))
     }
 }
