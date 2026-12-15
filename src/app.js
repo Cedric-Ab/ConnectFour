@@ -50,8 +50,36 @@ const Main = sjdon(function ({board, setBoard}) {
     ]
 })
 
+function useLocalStorageState(key, initialValue) {
+    const [value, setValue] = React.useState(() => {
+        try {
+            const saved = localStorage.getItem(key)
+            if (saved === null) {
+                console.log(`No saved value for ${key}, using initial value`)
+                return initialValue
+            } else {
+                return JSON.parse(saved)
+            }
+        } catch {
+            console.log(`Failed to load ${key} from localStorage, using initial value`)
+            return initialValue
+        }
+    })
+
+    React.useEffect(() => {
+        try {
+            localStorage.setItem(key, JSON.stringify(value))
+        } catch {
+            // Storage may be unavailable or full.
+            console.log(`Failed to save ${key} to localStorage`)
+        }
+    }, [key, value])
+
+    return [value, setValue]
+}
+
 const BoardState = sjdon(() => {
-    const [board, setBoard] = React.useState(createEmptyBoard())
+    const [board, setBoard] = useLocalStorageState('board', createEmptyBoard())
     return [Main, {board, setBoard}]
 })
 
