@@ -17,24 +17,55 @@ export class Board {
         return this._state[row][col]
     }
 
-    isEmpty() {
-        return this._state.every(row => row.every(cell => cell === null))
+    _checkAllFields(checker) {
+        for (let row = 0; row < height; row++) {
+            for (let col = 0; col < width; col++) {
+                if (!checker(row, col)) {
+                    return false
+                }
+            }
+        }
+        return true
     }
 
-    isFull() {
-        return this._state.every(row => row.every(cell => cell !== null))
+    _copyOfState() {
+        return this._state.map(row => row.slice())
     }
 
     withCell(row, col, value) {
-        const newBoard = new Board(this._state)
-        newBoard[row][col] = value
-        return new Board(newBoard)
+        const newState = this._copyOfState()
+        newState[row][col] = value
+        return new Board(newState)
+    }
+
+    isEmpty() {
+        return this._checkAllFields((row, col) => this.get(row, col) === null)
+    }
+
+    isFull() {
+        return this._checkAllFields((row, col) => this.get(row, col) !== null)
+    }
+
+    equals(otherBoard) {
+        if (otherBoard === undefined || !(otherBoard instanceof Board)) {
+            return false
+        }
+        return this._checkAllFields((row, col) => this.get(row, col) === otherBoard.get(row, col))
+    }
+
+    getFirstEmptyFieldInCol(col) {
+        for (let row = height - 1; row >= 0; row--) {
+            if (this.get(row, col) === null) {
+                return row
+            }
+        }
+        return null;
     }
 
     _isWinner(player) {
         const win_length = 4
 
-        const isPlayer = (row, col) => {
+        const isPlayer = (row, col = undefined) => {
             return col === undefined ? isPlayer(row[0], row[1]) : this.get(row, col) === player;
         };
 
@@ -138,42 +169,13 @@ export class Board {
         }
     }
 
-    equals(otherBoard) {
-        if (otherBoard === undefined || !(otherBoard instanceof Board)) {
-            return false
-        }
-        if (this._state.length !== otherBoard._state.length) {
-            return false
-        }
-        for (let row = 0; row < this._state.length; row++) {
-            if (this._state[row].length !== otherBoard._state[row].length) {
-                return false
-            }
-            for (let col = 0; col < this._state[row].length; col++) {
-                if (this._state[row][col] !== otherBoard._state[row][col]) {
-                    return false
-                }
-            }
-        }
-        return true
-    }
-
-    getFirstEmptyFieldInCol(col) {
-        for (let row = height - 1; row >= 0; row--) {
-            if (this._state[row][col] === null) {
-                return row
-            }
-        }
-        return null;
-    }
-
     log() {
-        for (const row of this._state) {
+        for (let row = 0; row < height; row++) {
             let result = "";
-            for (const cell of row) {
-                result += cell === null ? "." : cell;
+            for (let col = 0; col < width; col++) {
+                result += this.get(row, col) === null ? "." : this.get(row, col);
             }
-            console.log(result);
+            console.log(result)
         }
     }
 
