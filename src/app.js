@@ -1,6 +1,6 @@
 import React from "react";
 import {sjdon} from "./sjdon";
-import {boardEquals, createEmptyBoard} from "./board";
+import {Board} from "./board";
 import {BoardDisplay} from "./boardDisplay";
 import {StateDisplay} from "./stateDisplay";
 import {ControlBar} from "./controlBar";
@@ -12,7 +12,7 @@ const Main = sjdon(function ({board, setBoard}) {
     const setBoardWithHistory = (newBoard) => {
         undo.push(board)
         if (redo.length !== 0) {
-            if (!boardEquals(redo.pop(), newBoard)) {
+            if (!newBoard.equals(redo.pop())) {
                 redo.length = 0
             }
         }
@@ -20,7 +20,7 @@ const Main = sjdon(function ({board, setBoard}) {
     }
 
     const restart = () => {
-        setBoardWithHistory(createEmptyBoard())
+        setBoardWithHistory(new Board())
     }
 
     return ["div",
@@ -59,7 +59,7 @@ function useLocalStorageState(key, initialValue) {
 }
 
 const BoardState = sjdon(() => {
-    const [board, setBoard] = useLocalStorageState('board', createEmptyBoard())
+    const [board, setBoard] = useLocalStorageState('board', new Board())
     return [Main, {board, setBoard}]
 })
 

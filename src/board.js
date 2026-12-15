@@ -6,146 +6,180 @@ const blue = "b"
 
 export {width, height, red, blue}
 
+export class Board {
+    _state
 
-export function createEmptyBoard() {
-    return Array(height).fill('').map(el => Array(width).fill(null))
-}
+    constructor(content = undefined) {
+        this._state = content ? content : Board.emptyBoard()
+    }
 
-export function copyBoard(board) {
-    return board.map(row => [...row])
-}
+    get(row, col) {
+        return this._state[row][col]
+    }
 
-export function setCellOnCopy(board, row, col, value) {
-    const newBoard = copyBoard(board)
-    newBoard[row][col] = value
-    return newBoard
-}
+    isEmpty() {
+        return this._state.every(row => row.every(cell => cell === null))
+    }
 
-function isWinner(player, board) {
-    const win_length = 4
+    isFull() {
+        return this._state.every(row => row.every(cell => cell !== null))
+    }
 
-    const num_rows = board.length
-    const num_columns = board[0].length
+    withCell(row, col, value) {
+        const newBoard = new Board(this._state)
+        newBoard[row][col] = value
+        return new Board(newBoard)
+    }
 
-    const isPlayer = (row, col) => {
-        return col === undefined ? isPlayer(row[0], row[1]) : board[row][col] === player;
-    };
+    _isWinner(player) {
+        const win_length = 4
 
-    function isWinningLineGenerator(transformer) {
-        return (row, col) => {
-            for (let i = 0; i < win_length; i++) {
-                if (!isPlayer(transformer([row, col], i))) {
+        const isPlayer = (row, col) => {
+            return col === undefined ? isPlayer(row[0], row[1]) : this.get(row, col) === player;
+        };
+
+        function isWinningLineGenerator(transformer) {
+            return (row, col) => {
+                for (let i = 0; i < win_length; i++) {
+                    if (!isPlayer(transformer([row, col], i))) {
+                        return false
+                    }
+                }
+                return true
+            }
+        }
+
+        const isWinningRow = isWinningLineGenerator(
+            (start_coords, i) => [start_coords[0], start_coords[1] + i]
+        )
+
+        const isWinningColumn = isWinningLineGenerator(
+            (start_coords, i) => [start_coords[0] + i, start_coords[1]]
+        )
+
+        const isWinningRightDownDiagonal = isWinningLineGenerator(
+            (start_coords, i) => [start_coords[0] + i, start_coords[1] + i]
+        )
+
+        const isWinningRightUpDiagonal = isWinningLineGenerator(
+            (start_coords, i) => [start_coords[0] - i, start_coords[1] + i]
+        )
+
+        // check row winners
+        for (let row = 0; row < height; row++) {
+            for (let col = 0; col <= width - win_length; col++) {
+                if (isWinningRow(row, col)) {
+                    return true
+                }
+            }
+        }
+
+        // check column winners
+        for (let col = 0; col < width; col++) {
+            for (let row = 0; row <= height - win_length; row++) {
+                if (isWinningColumn(row, col)) {
+                    return true
+                }
+            }
+        }
+
+        // check right down winners
+        for (let row = 0; row <= height - win_length; row++) {
+            for (let col = 0; col <= width - win_length; col++) {
+                if (isWinningRightDownDiagonal(row, col)) {
+                    return true
+                }
+            }
+        }
+
+        // check right up winners
+        for (let row = win_length - 1; row < height; row++) {
+            for (let col = 0; col <= width - win_length; col++) {
+                if (isWinningRightUpDiagonal(row, col)) {
+                    return true
+                }
+            }
+        }
+
+        return false
+    }
+
+    getWinner() {
+        if (this._isWinner(red)) {
+            return red
+        }
+        if (this._isWinner(blue)) {
+            return blue
+        }
+        if (this.isFull()) {
+            return null
+        }
+
+        return undefined
+    }
+
+    getCurrentPlayer() {
+        let redCount = 0
+        let blueCount = 0
+        for (let row = 0; row < height; row++) {
+            for (let col = 0; col < width; col++) {
+                if (this.get(row, col) === red) {
+                    redCount++
+                } else if (this.get(row, col) === blue) {
+                    blueCount++
+                }
+            }
+        }
+        const currentPlayer = redCount <= blueCount ? red : blue
+        if (this.getWinner() !== undefined) {
+            return null
+        } else {
+            return currentPlayer
+        }
+    }
+
+    equals(otherBoard) {
+        if (otherBoard === undefined || !(otherBoard instanceof Board)) {
+            return false
+        }
+        if (this._state.length !== otherBoard._state.length) {
+            return false
+        }
+        for (let row = 0; row < this._state.length; row++) {
+            if (this._state[row].length !== otherBoard._state[row].length) {
+                return false
+            }
+            for (let col = 0; col < this._state[row].length; col++) {
+                if (this._state[row][col] !== otherBoard._state[row][col]) {
                     return false
                 }
             }
-            return true
         }
+        return true
     }
 
-    const isWinningRow = isWinningLineGenerator(
-        (start_coords, i) => [start_coords[0], start_coords[1] + i]
-    )
-
-    const isWinningColumn = isWinningLineGenerator(
-        (start_coords, i) => [start_coords[0] + i, start_coords[1]]
-    )
-
-    const isWinningRightDownDiagonal = isWinningLineGenerator(
-        (start_coords, i) => [start_coords[0] + i, start_coords[1] + i]
-    )
-
-    const isWinningRightUpDiagonal = isWinningLineGenerator(
-        (start_coords, i) => [start_coords[0] - i, start_coords[1] + i]
-    )
-
-    // check row winners
-    for (let row = 0; row < num_rows; row++) {
-        for (let col = 0; col <= num_columns - win_length; col++) {
-            if (isWinningRow(row, col)) {
-                return true
+    getFirstEmptyFieldInCol(col) {
+        for (let row = height - 1; row >= 0; row--) {
+            if (this._state[row][col] === null) {
+                return row
             }
         }
+        return null;
     }
 
-    // check column winners
-    for (let col = 0; col < num_columns; col++) {
-        for (let row = 0; row <= num_rows - win_length; row++) {
-            if (isWinningColumn(row, col)) {
-                return true
+    log() {
+        for (const row of this._state) {
+            let result = "";
+            for (const cell of row) {
+                result += cell === null ? "." : cell;
             }
+            console.log(result);
         }
     }
 
-    // check right down winners
-    for (let row = 0; row <= num_rows - win_length; row++) {
-        for (let col = 0; col <= num_columns - win_length; col++) {
-            if (isWinningRightDownDiagonal(row, col)) {
-                return true
-            }
-        }
+    static emptyBoard() {
+        return Array(height).fill(null).map(() => Array(width).fill(null))
     }
-
-    // check right up winners
-    for (let row = win_length - 1; row < num_rows; row++) {
-        for (let col = 0; col <= num_columns - win_length; col++) {
-            if (isWinningRightUpDiagonal(row, col)) {
-                return true
-            }
-        }
-    }
-
-    return false
-}
-
-export function getWinner(board) {
-    if (isWinner(red, board)) {
-        return red
-    }
-    if (isWinner(blue, board)) {
-        return blue
-    }
-    if (isFull(board)) {
-        return null
-    }
-
-    return undefined
-}
-
-export function getCurrentPlayer(board) {
-    let redCount = 0
-    let blueCount = 0
-    for (let row = 0; row < board.length; row++) {
-        for (let col = 0; col < board[row].length; col++) {
-            if (board[row][col] === red) {
-                redCount++
-            } else if (board[row][col] === blue) {
-                blueCount++
-            }
-        }
-    }
-    const currentPlayer = redCount <= blueCount ? red : blue
-    if (isWinner(currentPlayer, board)) {
-        return null
-    } else {
-        return currentPlayer
-    }
-}
-
-export function boardEquals(board1, board2) {
-    if (board1.length !== board2.length) {
-        return false
-    }
-    for (let row = 0; row < board1.length; row++) {
-        if (board1[row].length !== board2[row].length) {
-            return false
-        }
-        for (let col = 0; col < board1[row].length; col++) {
-            if (board1[row][col] !== board2[row][col]) {
-                return false
-            }
-        }
-    }
-    return true
 }
 
 export function playerToProperName(player) {
@@ -156,22 +190,4 @@ export function playerToProperName(player) {
         return "Blue"
     }
     return "Unknown"
-}
-
-export function isEmpty(board) {
-    return board.every(row => row.every(cell => cell === null))
-}
-
-export function isFull(board) {
-    return board.every(row => row.every(cell => cell !== null))
-}
-
-export function printBoard(board) {
-    for (const row of board) {
-        let result = "";
-        for (const cell of row) {
-            result += cell === null ? "." : cell;
-        }
-        console.log(result);
-    }
 }

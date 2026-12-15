@@ -1,14 +1,5 @@
 import {sjdon} from "./sjdon";
-import {getCurrentPlayer, height, setCellOnCopy, width} from "./board";
-
-function getFirstEmptyField(board, col) {
-    for (let row = height - 1; row >= 0; row--) {
-        if (board[row][col] === null) {
-            return row
-        }
-    }
-    return null;
-}
+import {height, width} from "./board";
 
 const Cell = sjdon(({value, onClick}) => {
     return ["td", {className: "cell"},
@@ -22,17 +13,17 @@ export const BoardDisplay = sjdon(({board, setBoard}) => {
 
     const setCell = (row, col, value = undefined) => {
         if (value === undefined) {
-            value = getCurrentPlayer(board)
+            value = board.getCurrentPlayer()
         }
         if (value != null) {
-            setBoard(setCellOnCopy(board, row, col, value));
+            setBoard(board.withCell(row, col, value));
         } else {
             console.log(`Cannot set cell at (${row}, ${col}) because there is no current player`)
         }
     }
 
     const onClick = (col) => {
-        const row = getFirstEmptyField(board, col)
+        const row = board.getFirstEmptyFieldInCol(col)
         if (row !== null) {
             setCell(row, col)
         }
@@ -42,7 +33,7 @@ export const BoardDisplay = sjdon(({board, setBoard}) => {
     for (let row = 0; row < height; row++) {
         const row_content = ["tr"]
         for (let col = 0; col < width; col++) {
-            row_content.push([Cell, {value: board[row][col], onClick: () => onClick(col)}])
+            row_content.push([Cell, {value: board.get(row, col), onClick: () => onClick(col)}])
         }
         content.push(row_content)
     }

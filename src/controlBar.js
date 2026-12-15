@@ -1,5 +1,4 @@
 import {sjdon} from "./sjdon";
-import {isEmpty} from "./board";
 
 export const ControlBar = sjdon(({board, setBoard, undo, redo, restart}) => {
     const canUndo = undo.length > 0
@@ -23,6 +22,6 @@ export const ControlBar = sjdon(({board, setBoard, undo, redo, restart}) => {
     return ["div", {className: "controlBar"},
         ["button", {onClick: undoAction, disabled: !canUndo}, "Undo"],
         ["button", {onClick: redoAction, disabled: !canRedo}, "Redo"],
-        ["button", {onClick: restart, disabled: isEmpty(board)}, "Restart"],
+        ["button", {onClick: restart, disabled: board.isEmpty()}, "Restart"],
     ]
 })
