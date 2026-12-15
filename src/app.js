@@ -1,6 +1,15 @@
 import React from "react";
 import {sjdon} from "./sjdon";
-import {createEmptyBoard, getCurrentPlayer, setCellOnCopy, height, width} from "./board";
+import {
+    boardEquals,
+    createEmptyBoard,
+    getCurrentPlayer,
+    getWinner,
+    height,
+    playerToProperName,
+    setCellOnCopy,
+    width
+} from "./board";
 
 function getFirstEmptyField(board, col) {
     for (let row = height - 1; row >= 0; row--) {
@@ -44,9 +53,39 @@ const BoardDisplay = sjdon(({board, setBoard}) => {
     return content
 })
 
+const CurrentPlayerDisplay = sjdon(({board}) => {
+    const currentPlayer = getCurrentPlayer(board)
+    return ["div", {className: "currentPlayerDisplay"},
+        `It's ${playerToProperName(currentPlayer)}s Turn`]
+})
+
+const RestartButton = sjdon(({restart}) => {
+    return ["button", {onClick: restart}, "Restart"]
+})
+
+const WinnerDisplay = sjdon(({winner, restart}) => {
+    if (!winner) {
+        throw new Error("WinnerDisplay should not be rendered if there is no winner")
+    }
+
+    return ["div", {className: "winnerDisplay"},
+        `The winner is ${playerToProperName(winner)}`,
+        [RestartButton, {restart}]
+    ]
+})
+
 const Main = sjdon(function ({board, setBoard}) {
+    const restart = () => {
+        setBoard(createEmptyBoard())
+    }
+
+    const winner = getWinner(board)
+    if (winner) {
+        return [WinnerDisplay, {winner, restart}]
+    }
     return ["div",
         [BoardDisplay, {board, setBoard: setBoard}],
+        [CurrentPlayerDisplay, {board}],
     ]
 })
 
