@@ -1,8 +1,8 @@
 import React from "react";
 
-// const STORAGE_MODE = localStorage
+const STORAGE_MODE = localStorage
 // const STORAGE_MODE = sessionStorage
-const STORAGE_MODE = null
+// const STORAGE_MODE = null
 
 function getFromStorage(key, fallback) {
     if (STORAGE_MODE === null) {
