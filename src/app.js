@@ -5,7 +5,7 @@ import {
     createEmptyBoard,
     getCurrentPlayer,
     getWinner,
-    height,
+    height, isEmpty,
     playerToProperName,
     setCellOnCopy,
     width
@@ -30,9 +30,16 @@ const Cell = sjdon(({value, onClick}) => {
 
 const BoardDisplay = sjdon(({board, setBoard}) => {
 
-    const setCell = (row, col, value) => (value === undefined) ?
-        setCell(row, col, getCurrentPlayer(board)) :
-        setBoard(setCellOnCopy(board, row, col, value))
+    const setCell = (row, col, value = undefined) => {
+        if (value === undefined) {
+            value = getCurrentPlayer(board)
+        }
+        if (value != null) {
+            setBoard(setCellOnCopy(board, row, col, value));
+        } else {
+            console.log(`Cannot set cell at (${row}, ${col}) because there is no current player`)
+        }
+    }
 
     const onClick = (col) => {
         const row = getFirstEmptyField(board, col)
@@ -41,7 +48,7 @@ const BoardDisplay = sjdon(({board, setBoard}) => {
         }
     }
 
-    const content = ["table"]
+    const content = ["tbody"]
     for (let row = 0; row < height; row++) {
         const row_content = ["tr"]
         for (let col = 0; col < width; col++) {
@@ -50,7 +57,7 @@ const BoardDisplay = sjdon(({board, setBoard}) => {
         content.push(row_content)
     }
 
-    return content
+    return ["table", {className: "board"}, content]
 })
 
 const CurrentPlayerDisplay = sjdon(({board}) => {
@@ -84,26 +91,33 @@ function getUndoRedoButtons(board, setBoard, undo, redo) {
     ]
 }
 
-const UndoRedoControls = sjdon(({board, setBoard, undo, redo}) => {
-    return [
-        "div", {className: "undoRedoControls"},
-        ...getUndoRedoButtons(board, setBoard, undo, redo)
-    ]
+function createControlBar(...elements) {
+    return ["div", {className: "controlBar"}, ...elements]
+}
+
+const RestartButton = sjdon(({board, restart}) => {
+    return ["button", {onClick: restart, disabled: isEmpty(board)}, "Restart"]
 })
 
-const RestartButton = sjdon(({restart}) => {
-    return ["button", {onClick: restart}, "Restart"]
-})
-
-const WinnerDisplay = sjdon(({winner, restart}) => {
-    if (!winner) {
-        throw new Error("WinnerDisplay should not be rendered if there is no winner")
-    }
+const WinnerDisplay = sjdon(({winner}) => {
+    let content = winner === null ?
+        "It's a tie!" :
+        `The winner is ${playerToProperName(winner)}`
 
     return ["div", {className: "winnerDisplay"},
-        `The winner is ${playerToProperName(winner)}`,
-        [RestartButton, {restart}]
+        content,
     ]
+})
+
+const StateDisplay = sjdon(({board}) => {
+    const winner = getWinner(board)
+    if (winner !== undefined) {
+        return [WinnerDisplay, {winner}]
+    }
+    const currentPlayer = getCurrentPlayer(board)
+    if (currentPlayer) {
+        return [CurrentPlayerDisplay, {board}]
+    }
 })
 
 const Main = sjdon(function ({board, setBoard}) {
@@ -114,11 +128,6 @@ const Main = sjdon(function ({board, setBoard}) {
         undo.current.length = 0
         redo.current.length = 0
         setBoard(createEmptyBoard())
-    }
-
-    const winner = getWinner(board)
-    if (winner) {
-        return [WinnerDisplay, {winner, restart}]
     }
 
     const setBoardWithHistory = (newBoard) => {
@@ -132,10 +141,12 @@ const Main = sjdon(function ({board, setBoard}) {
     }
 
     return ["div",
-        [CurrentPlayerDisplay, {board}],
+        [StateDisplay, {board}],
         [BoardDisplay, {board, setBoard: setBoardWithHistory}],
-        [UndoRedoControls, {board, setBoard: setBoard, undo: undo.current, redo: redo.current}],
-        [RestartButton, {restart}]
+        createControlBar(
+            ...getUndoRedoButtons(board, setBoard, undo.current, redo.current),
+            [RestartButton, {board, restart}],
+        )
     ]
 })
 

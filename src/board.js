@@ -104,8 +104,11 @@ export function getWinner(board) {
     if (isWinner(blue, board)) {
         return blue
     }
+    if (isFull(board)) {
+        return null
+    }
 
-    return null
+    return undefined
 }
 
 export function getCurrentPlayer(board) {
@@ -120,7 +123,12 @@ export function getCurrentPlayer(board) {
             }
         }
     }
-    return redCount <= blueCount ? red : blue
+    const currentPlayer = redCount <= blueCount ? red : blue
+    if (isWinner(currentPlayer, board)) {
+        return null
+    } else {
+        return currentPlayer
+    }
 }
 
 export function boardEquals(board1, board2) {
@@ -148,6 +156,14 @@ export function playerToProperName(player) {
         return "Blue"
     }
     return "Unknown"
+}
+
+export function isEmpty(board) {
+    return board.every(row => row.every(cell => cell === null))
+}
+
+export function isFull(board) {
+    return board.every(row => row.every(cell => cell !== null))
 }
 
 export function printBoard(board) {
