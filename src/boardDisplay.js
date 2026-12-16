@@ -1,5 +1,5 @@
 import {sjdon} from "./sjdon";
-import {height, width} from "./board";
+import {Board} from "./board";
 
 const Cell = sjdon(({value, onClick}) => {
     return ["td", {className: "cell"},
@@ -30,9 +30,9 @@ export const BoardDisplay = sjdon(({board}) => {
     }
 
     const content = ["tbody"]
-    for (let row = 0; row < height; row++) {
+    for (let row = 0; row < Board.height; row++) {
         const row_content = ["tr"]
-        for (let col = 0; col < width; col++) {
+        for (let col = 0; col < Board.width; col++) {
             row_content.push([Cell, {value: board.get(row, col), onClick: () => onClick(col)}])
         }
         content.push(row_content)

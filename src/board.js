@@ -1,12 +1,12 @@
-const width = 7;
-const height = 6;
-
 const red = "r"
 const blue = "b"
 
-export {width, height, red, blue}
+export {red, blue}
 
 export class Board {
+    static width = 7;
+    static height = 6;
+
     _state
 
     constructor(content = undefined) {
@@ -32,8 +32,8 @@ export class Board {
     }
 
     _checkAllFields(checker) {
-        for (let row = 0; row < height; row++) {
-            for (let col = 0; col < width; col++) {
+        for (let row = 0; row < Board.height; row++) {
+            for (let col = 0; col < Board.width; col++) {
                 if (!checker(row, col)) {
                     return false
                 }
@@ -58,7 +58,7 @@ export class Board {
     }
 
     getFirstEmptyFieldInCol(col) {
-        for (let row = height - 1; row >= 0; row--) {
+        for (let row = Board.height - 1; row >= 0; row--) {
             if (this.get(row, col) === null) {
                 return row
             }
@@ -101,8 +101,8 @@ export class Board {
         )
 
         // check row winners
-        for (let row = 0; row < height; row++) {
-            for (let col = 0; col <= width - win_length; col++) {
+        for (let row = 0; row < Board.height; row++) {
+            for (let col = 0; col <= Board.width - win_length; col++) {
                 if (isWinningRow(row, col)) {
                     return true
                 }
@@ -110,8 +110,8 @@ export class Board {
         }
 
         // check column winners
-        for (let col = 0; col < width; col++) {
-            for (let row = 0; row <= height - win_length; row++) {
+        for (let col = 0; col < Board.width; col++) {
+            for (let row = 0; row <= Board.height - win_length; row++) {
                 if (isWinningColumn(row, col)) {
                     return true
                 }
@@ -119,8 +119,8 @@ export class Board {
         }
 
         // check right down winners
-        for (let row = 0; row <= height - win_length; row++) {
-            for (let col = 0; col <= width - win_length; col++) {
+        for (let row = 0; row <= Board.height - win_length; row++) {
+            for (let col = 0; col <= Board.width - win_length; col++) {
                 if (isWinningRightDownDiagonal(row, col)) {
                     return true
                 }
@@ -128,8 +128,8 @@ export class Board {
         }
 
         // check right up winners
-        for (let row = win_length - 1; row < height; row++) {
-            for (let col = 0; col <= width - win_length; col++) {
+        for (let row = win_length - 1; row < Board.height; row++) {
+            for (let col = 0; col <= Board.width - win_length; col++) {
                 if (isWinningRightUpDiagonal(row, col)) {
                     return true
                 }
@@ -156,8 +156,8 @@ export class Board {
     getCurrentPlayer() {
         let redCount = 0
         let blueCount = 0
-        for (let row = 0; row < height; row++) {
-            for (let col = 0; col < width; col++) {
+        for (let row = 0; row < Board.height; row++) {
+            for (let col = 0; col < Board.width; col++) {
                 if (this.get(row, col) === red) {
                     redCount++
                 } else if (this.get(row, col) === blue) {
@@ -174,9 +174,9 @@ export class Board {
     }
 
     log() {
-        for (let row = 0; row < height; row++) {
+        for (let row = 0; row < Board.height; row++) {
             let result = "";
-            for (let col = 0; col < width; col++) {
+            for (let col = 0; col < Board.width; col++) {
                 result += this.get(row, col) === null ? "." : this.get(row, col);
             }
             console.log(result)
@@ -184,7 +184,7 @@ export class Board {
     }
 
     static _emptyBoardContent() {
-        return Array(height).fill(null).map(() => Array(width).fill(null))
+        return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
     }
 }
 
