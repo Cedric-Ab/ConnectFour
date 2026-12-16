@@ -16,10 +16,7 @@ const Main = sjdon(function ({model}) {
 
 const BoardState = sjdon(() => {
     const [state, setState] = React.useState(new Board())
-    const undo = React.useRef([]).current
-    const redo = React.useRef([]).current
-
-    const model = new Model(state, setState, undo, redo)
+    const model = new Model(state, setState)
     return [Main, {model}]
 })
 
