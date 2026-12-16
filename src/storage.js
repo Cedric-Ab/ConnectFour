@@ -58,10 +58,6 @@ class LocalStorageHandler extends StorageHandler {
 }
 
 class ServerStorageHandler extends StorageHandler {
-    constructor() {
-        super();
-    }
-
     _buildUrl(key) {
         const endpoint = new URL(
             `api/data/${encodeURIComponent(key)}`,
