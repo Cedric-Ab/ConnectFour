@@ -1,8 +1,8 @@
 import {PLAYERS} from "./player";
 
 export class Board {
-    static width = 7;
-    static height = 6;
+    static WIDTH = 7;
+    static HEIGHT = 6;
 
     _state
 
@@ -10,19 +10,15 @@ export class Board {
         if (!Board._isValidBoardContent(content)) {
             content = undefined
         }
-        this._state = content || Board._emptyBoardContent()
+        this._state = content === undefined ? Board._emptyBoardContent() : Board._copyState(content)
     }
 
     get(row, col) {
         return this._state[row][col]
     }
 
-    _copyOfState() {
-        return this._state.map(row => row.slice())
-    }
-
     _copyOfStateWith(row, col, value) {
-        const newState = this._copyOfState()
+        const newState = Board._copyState(this._state)
         newState[row][col] = value
         return newState
     }
@@ -32,8 +28,8 @@ export class Board {
     }
 
     _checkAllFields(checker) {
-        for (let row = 0; row < Board.height; row++) {
-            for (let col = 0; col < Board.width; col++) {
+        for (let row = 0; row < Board.HEIGHT; row++) {
+            for (let col = 0; col < Board.WIDTH; col++) {
                 if (!checker(row, col)) {
                     return false
                 }
@@ -58,7 +54,7 @@ export class Board {
     }
 
     getFirstEmptyFieldInCol(col) {
-        for (let row = Board.height - 1; row >= 0; row--) {
+        for (let row = Board.HEIGHT - 1; row >= 0; row--) {
             if (this.get(row, col) === null) {
                 return row
             }
@@ -101,8 +97,8 @@ export class Board {
         )
 
         // check row winners
-        for (let row = 0; row < Board.height; row++) {
-            for (let col = 0; col <= Board.width - win_length; col++) {
+        for (let row = 0; row < Board.HEIGHT; row++) {
+            for (let col = 0; col <= Board.WIDTH - win_length; col++) {
                 if (isWinningRow(row, col)) {
                     return true
                 }
@@ -110,8 +106,8 @@ export class Board {
         }
 
         // check column winners
-        for (let col = 0; col < Board.width; col++) {
-            for (let row = 0; row <= Board.height - win_length; row++) {
+        for (let col = 0; col < Board.WIDTH; col++) {
+            for (let row = 0; row <= Board.HEIGHT - win_length; row++) {
                 if (isWinningColumn(row, col)) {
                     return true
                 }
@@ -119,8 +115,8 @@ export class Board {
         }
 
         // check right down winners
-        for (let row = 0; row <= Board.height - win_length; row++) {
-            for (let col = 0; col <= Board.width - win_length; col++) {
+        for (let row = 0; row <= Board.HEIGHT - win_length; row++) {
+            for (let col = 0; col <= Board.WIDTH - win_length; col++) {
                 if (isWinningRightDownDiagonal(row, col)) {
                     return true
                 }
@@ -128,8 +124,8 @@ export class Board {
         }
 
         // check right up winners
-        for (let row = win_length - 1; row < Board.height; row++) {
-            for (let col = 0; col <= Board.width - win_length; col++) {
+        for (let row = win_length - 1; row < Board.HEIGHT; row++) {
+            for (let col = 0; col <= Board.WIDTH - win_length; col++) {
                 if (isWinningRightUpDiagonal(row, col)) {
                     return true
                 }
@@ -154,8 +150,8 @@ export class Board {
 
     getCurrentPlayer() {
         const counters = []
-        for (let row = 0; row < Board.height; row++) {
-            for (let col = 0; col < Board.width; col++) {
+        for (let row = 0; row < Board.HEIGHT; row++) {
+            for (let col = 0; col < Board.WIDTH; col++) {
                 const value = this.get(row, col)
                 if (value !== null) {
                     const index = PLAYERS.findIndex(player => player === value)
@@ -184,28 +180,50 @@ export class Board {
     }
 
     log() {
-        for (let row = 0; row < Board.height; row++) {
+        for (let row = 0; row < Board.HEIGHT; row++) {
             let result = "";
-            for (let col = 0; col < Board.width; col++) {
+            for (let col = 0; col < Board.WIDTH; col++) {
                 result += this.get(row, col) === null ? "." : this.get(row, col);
             }
             console.log(result)
         }
     }
 
+    static _copyState(state) {
+        return state.map(row => row.slice())
+    }
+
     static _emptyBoardContent() {
-        return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
+        return Array(this.HEIGHT).fill(null).map(() => Array(this.WIDTH).fill(null))
     }
 
     static _isValidBoardContent(content) {
-        return Board._isValidBoardGrid(content)
-            && content.every(row => row.every(value => value === null || PLAYERS.includes(value)))
+        if (!Board._isValidBoardGrid(content)) {
+            return false
+        }
+
+        for (let row = 0; row < Board.HEIGHT; row++) {
+            for (let col = 0; col < Board.WIDTH; col++) {
+                const value = content[row][col]
+                if (value !== null && !PLAYERS.includes(value)) {
+                    return false
+                }
+            }
+        }
+        return true
     }
 
     static _isValidBoardGrid(content) {
-        return content !== undefined
-            && content !== null
-            && Array.isArray(content) && content.length === Board.height
-            && content.every(row => Array.isArray(row) && row.length === Board.width)
+        if (content === undefined || content === null
+            || !Array.isArray(content) || content.length !== Board.HEIGHT) {
+            return false
+        }
+
+        for (let row = 0; row < Board.HEIGHT; row++) {
+            if (!Array.isArray(content[row]) || content[row].length !== Board.WIDTH) {
+                return false
+            }
+        }
+        return true
     }
 }
