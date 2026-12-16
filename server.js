@@ -84,8 +84,8 @@ app.get("/api/data/:id", function (req, res, next) {
 
 //  POST-Request bearbeiten
 //
-app.post("/api/data", function (req, res, next) {
-  let id = guidGenerator()
+app.post("/api/data/:id", function (req, res, next) {
+  const id = req.params.id
   data[id] = req.body
   res.send({ id })
 })
