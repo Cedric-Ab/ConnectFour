@@ -1,20 +1,45 @@
 import {Board} from "./board";
 
+class ModelAction {
+    constructor(isEnabled, action) {
+        this.isEnabled = isEnabled
+        this.action = action
+    }
+}
+
 export class Model {
     _board
     _setBoard
 
     _persistance
 
-    _undo
-    _redo
+    _undoStack
+    _redoStack
 
     constructor(board, setBoard, persistance, undo, redo) {
         this._board = board
         this._setBoard = setBoard
         this._persistance = persistance
-        this._undo = undo
-        this._redo = redo
+        this._undoStack = undo
+        this._redoStack = redo
+
+        this.loadLocal = new ModelAction(
+            () => true,
+            this._load.bind(this, this._persistance.local)
+        )
+        this.saveLocal = new ModelAction(
+            () => true,
+            this._save.bind(this, this._persistance.local)
+        )
+
+        this.loadServer = new ModelAction(
+            () => true,
+            this._load.bind(this, this._persistance.server)
+        )
+        this.saveServer = new ModelAction(
+            () => true,
+            this._save.bind(this, this._persistance.server)
+        )
     }
 
     get(row, col) {
@@ -22,10 +47,10 @@ export class Model {
     }
 
     _setBoardTracked(newBoard) {
-        this._undo.push(this._board)
-        if (this._redo.length !== 0) {
-            if (!newBoard.equals(this._redo.pop())) {
-                this._redo.length = 0
+        this._undoStack.push(this._board)
+        if (this._redoStack.length !== 0) {
+            if (!newBoard.equals(this._redoStack.pop())) {
+                this._redoStack.length = 0
             }
         }
         this._setBoard(newBoard)
@@ -43,26 +68,35 @@ export class Model {
     getWinner = () => this._board.getWinner();
     getCurrentPlayer = () => this._board.getCurrentPlayer();
 
-    canUndo = () => this._undo.length > 0;
-    canRedo = () => this._redo.length > 0;
+    restart = new ModelAction(
+        () => !this.isEmpty(),
+        this.clear.bind(this)
+    )
 
-    undo = () => {
-        if (!this.canUndo()) return
+    _undo = () => {
+        if (this._undoStack.length === 0) return
 
-        const previousBoard = this._undo.pop()
-        this._redo.push(this._board)
+        const previousBoard = this._undoStack.pop()
+        this._redoStack.push(this._board)
         this._setBoard(previousBoard)
     }
+    _redo = () => {
+        if (this._redoStack.length === 0) return
 
-    redo = () => {
-        if (!this.canRedo()) return
-
-        const nextBoard = this._redo.pop()
-        this._undo.push(this._board)
+        const nextBoard = this._redoStack.pop()
+        this._undoStack.push(this._board)
         this._setBoard(nextBoard)
     }
 
-    _save = (handler) => handler.save("board", this._board)
+    undo = new ModelAction(
+        () => this._undoStack.length > 0,
+        this._undo.bind(this)
+    )
+    redo = new ModelAction(
+        () => this._redoStack.length > 0,
+        this._redo.bind(this)
+    )
+
     _load = (handler) => {
         return handler.get("board")
             .then(board => {
@@ -72,19 +106,14 @@ export class Model {
             })
             .then(board => this._setBoardTracked(board))
     }
-
-    saveLocal = () => this._save(this._persistance.local)
-    loadLocal = () => this._load(this._persistance.local)
-
-    saveServer = () => this._save(this._persistance.server)
-    loadServer = () => this._load(this._persistance.server)
+    _save = (handler) => handler.save("board", this._board)
 
     log() {
         console.log("======= Board ======")
         this._board.log()
 
         console.log("======= Undo & Redo ======")
-        console.log(`Number of undo states: ${this._undo.length}`)
-        console.log(`Number of redo states: ${this._redo.length}`)
+        console.log(`Number of undo states: ${this._undoStack.length}`)
+        console.log(`Number of redo states: ${this._redoStack.length}`)
     }
 }

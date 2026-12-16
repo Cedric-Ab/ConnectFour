@@ -100,13 +100,14 @@ export class Board {
     }
 
     log() {
+        let result = "";
         for (let row = 0; row < Board.HEIGHT; row++) {
-            let result = "";
             for (let col = 0; col < Board.WIDTH; col++) {
                 result += this.get(row, col) === null ? "." : this.get(row, col);
             }
-            console.log(result)
+            result += "\n"
         }
+        console.log(result)
     }
 
     static _emptyBoardContent() {
@@ -209,7 +210,7 @@ export class Board {
         function checkGravity(content) {
             for (let column = 0; column < Board.WIDTH; column++) {
                 let foundEmpty = false
-                for (let row = 0; row < Board.HEIGHT; row++) {
+                for (let row = Board.HEIGHT - 1; row >= 0; row--) {
                     if (content[row][column] === null) {
                         foundEmpty = true
                     } else if (foundEmpty) {

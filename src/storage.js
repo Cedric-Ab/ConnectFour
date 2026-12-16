@@ -1,3 +1,4 @@
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || window.location.origin;
 
 class StorageHandler {
     async get(key) {
@@ -57,16 +58,37 @@ class LocalStorageHandler extends StorageHandler {
 }
 
 class ServerStorageHandler extends StorageHandler {
-    constructor() {
-        super();
+    _buildUrl(key) {
+        const endpoint = new URL(
+            `api/data/${encodeURIComponent(key)}`,
+            `${API_BASE_URL.replace(/\/+$/, "")}/`
+        );
+        endpoint.searchParams.set("api-key", "c4game");
+        return endpoint.toString();
     }
 
     async get(key) {
-        throw new Error("ServerStorageHandler.get() is not implemented yet")
+        return fetch(this._buildUrl(key), {
+            method: "GET",
+            headers: {"Content-Type": "application/json"}
+        })
+            .then(r => {
+                if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
+                return r
+            })
+            .then(r => r.json())
     }
 
     async save(key, value) {
-        throw new Error("ServerStorageHandler.save() is not implemented yet")
+        return fetch(this._buildUrl(key), {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(value)
+        })
+            .then(r => {
+                if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
+                return r
+            })
     }
 }
 
