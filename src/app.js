@@ -20,9 +20,12 @@ const BoardState = sjdon(() => {
     const kill = board => board._state.map(row =>
         row.map(value => value === null ? null : PLAYERS.indexOf(value))
     )
-    const revive = state => new Board(state.map(row =>
-        row.map(value => value === null ? null : PLAYERS[value] ?? null)
-    ))
+    const revive = state => Board._isValidBoardGrid(state) ?
+        new Board(state.map(row =>
+            // undefined values make the Board constructor create a new empty board
+            row.map(value => value === null ? null : PLAYERS[value] ?? undefined)
+        )) :
+        new Board()
 
     const [state, setState] = useLocalStorageState('board', new Board(), kill, revive)
     const undo = React.useRef([]).current

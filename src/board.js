@@ -7,7 +7,10 @@ export class Board {
     _state
 
     constructor(content = undefined) {
-        this._state = content ? content : Board._emptyBoardContent()
+        if (!Board._isValidBoardContent(content)) {
+            content = undefined
+        }
+        this._state = content || Board._emptyBoardContent()
     }
 
     get(row, col) {
@@ -192,5 +195,17 @@ export class Board {
 
     static _emptyBoardContent() {
         return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
+    }
+
+    static _isValidBoardContent(content) {
+        return Board._isValidBoardGrid(content)
+            && content.every(row => row.every(value => value === null || PLAYERS.includes(value)))
+    }
+
+    static _isValidBoardGrid(content) {
+        return content !== undefined
+            && content !== null
+            && Array.isArray(content) && content.length === Board.height
+            && content.every(row => Array.isArray(row) && row.length === Board.width)
     }
 }

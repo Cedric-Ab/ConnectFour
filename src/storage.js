@@ -1,16 +1,23 @@
 import React from "react";
 
-const STORAGE_MODE = localStorage
-// const STORAGE_MODE = sessionStorage
-// const STORAGE_MODE = null
+function getStorageMode() {
+    try {
+        return localStorage;
+        // return sessionStorage
+        // return null
+    } catch {
+        return null
+    }
+}
 
-function getFromStorage(key, fallback) {
-    if (STORAGE_MODE === null) {
+
+function getFromStorage(key, fallback, storageMode = null) {
+    if (storageMode === null) {
         console.log(`Storage is unavailable, using fallback value for ${key}`)
         return fallback
     }
     try {
-        const saved = STORAGE_MODE.getItem(key)
+        const saved = storageMode.getItem(key)
         if (saved === null) {
             console.log(`No saved value for ${key}, using fallback value`)
             return fallback
@@ -23,13 +30,13 @@ function getFromStorage(key, fallback) {
     }
 }
 
-function saveToStorage(key, value) {
-    if (STORAGE_MODE === null) {
+function saveToStorage(key, value, storageMode = null) {
+    if (storageMode === null) {
         console.log(`Storage is unavailable, not saving ${key}`)
         return
     }
     try {
-        STORAGE_MODE.setItem(key, JSON.stringify(value))
+        storageMode.setItem(key, JSON.stringify(value))
     } catch {
         // Storage may be unavailable or full.
         console.log(`Failed to save ${key} to storage`)
@@ -37,9 +44,11 @@ function saveToStorage(key, value) {
 }
 
 export function useLocalStorageState(key, initialValue, kill = value => value, revive = value => value) {
+    const storageMode = getStorageMode();
+
     const [value, setValue] = React.useState(
-        () => revive(getFromStorage(key, kill(initialValue)))
+        () => revive(getFromStorage(key, kill(initialValue), storageMode))
     )
-    React.useEffect(() => saveToStorage(key, kill(value)), [key, value, kill])
+    React.useEffect(() => saveToStorage(key, kill(value), storageMode), [key, value])
     return [value, setValue]
 }
