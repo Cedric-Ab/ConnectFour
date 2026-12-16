@@ -10,19 +10,15 @@ export class Board {
         if (!Board._isValidBoardContent(content)) {
             content = undefined
         }
-        this._state = content || Board._emptyBoardContent()
+        this._state = content === undefined ? Board._emptyBoardContent() : Board._copyState(content)
     }
 
     get(row, col) {
         return this._state[row][col]
     }
 
-    _copyOfState() {
-        return this._state.map(row => row.slice())
-    }
-
     _copyOfStateWith(row, col, value) {
-        const newState = this._copyOfState()
+        const newState = Board._copyState(this._state)
         newState[row][col] = value
         return newState
     }
@@ -193,19 +189,41 @@ export class Board {
         }
     }
 
+    static _copyState(state) {
+        return state.map(row => row.slice())
+    }
+
     static _emptyBoardContent() {
         return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
     }
 
     static _isValidBoardContent(content) {
-        return Board._isValidBoardGrid(content)
-            && content.every(row => row.every(value => value === null || PLAYERS.includes(value)))
+        if (!Board._isValidBoardGrid(content)) {
+            return false
+        }
+
+        for (let row = 0; row < Board.height; row++) {
+            for (let col = 0; col < Board.width; col++) {
+                const value = content[row][col]
+                if (value !== null && !PLAYERS.includes(value)) {
+                    return false
+                }
+            }
+        }
+        return true
     }
 
     static _isValidBoardGrid(content) {
-        return content !== undefined
-            && content !== null
-            && Array.isArray(content) && content.length === Board.height
-            && content.every(row => Array.isArray(row) && row.length === Board.width)
+        if (content === undefined || content === null
+            || !Array.isArray(content) || content.length !== Board.height) {
+            return false
+        }
+
+        for (let row = 0; row < Board.height; row++) {
+            if (!Array.isArray(content[row]) || content[row].length !== Board.width) {
+                return false
+            }
+        }
+        return true
     }
 }
