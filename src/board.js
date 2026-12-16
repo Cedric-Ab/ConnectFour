@@ -1,7 +1,4 @@
-const red = "r"
-const blue = "b"
-
-export {red, blue}
+import {PLAYERS} from "./player";
 
 export class Board {
     static width = 7;
@@ -140,11 +137,10 @@ export class Board {
     }
 
     getWinner() {
-        if (this._isWinner(red)) {
-            return red
-        }
-        if (this._isWinner(blue)) {
-            return blue
+        for (const player of PLAYERS) {
+            if (this._isWinner(player)) {
+                return player
+            }
         }
         if (this.isFull()) {
             return null
@@ -154,22 +150,33 @@ export class Board {
     }
 
     getCurrentPlayer() {
-        let redCount = 0
-        let blueCount = 0
+        const counters = []
         for (let row = 0; row < Board.height; row++) {
             for (let col = 0; col < Board.width; col++) {
-                if (this.get(row, col) === red) {
-                    redCount++
-                } else if (this.get(row, col) === blue) {
-                    blueCount++
+                const value = this.get(row, col)
+                if (value !== null) {
+                    const index = PLAYERS.findIndex(player => player === value)
+                    if (index !== -1) {
+                        counters[index] = (counters[index] || 0) + 1
+                    }
                 }
             }
         }
-        const currentPlayer = redCount <= blueCount ? red : blue
+
+        let currentLeastPlayerIndex = -1
+        let currentLeastCount = Infinity
+        for (const i in PLAYERS) {
+            const count = counters[i] || 0
+            if (count < currentLeastCount) {
+                currentLeastCount = count
+                currentLeastPlayerIndex = i
+            }
+        }
+
         if (this.getWinner() !== undefined) {
             return null
         } else {
-            return currentPlayer
+            return PLAYERS[currentLeastPlayerIndex]
         }
     }
 
@@ -186,14 +193,4 @@ export class Board {
     static _emptyBoardContent() {
         return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
     }
-}
-
-export function playerToProperName(player) {
-    if (player === red) {
-        return "Red"
-    }
-    if (player === blue) {
-        return "Blue"
-    }
-    return "Unknown"
 }

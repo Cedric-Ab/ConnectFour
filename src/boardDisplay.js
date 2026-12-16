@@ -4,7 +4,7 @@ import {Board} from "./board";
 const Cell = sjdon(({value, onClick}) => {
     return ["td", {className: "cell"},
         ["div", {className: "piece", onClick: onClick, "data-state": value},
-            value === null ? "O" : value
+            value === null ? "O" : value.shortName
         ]
     ]
 })

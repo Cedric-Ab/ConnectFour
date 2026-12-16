@@ -1,15 +1,14 @@
 import {sjdon} from "./sjdon";
-import {playerToProperName} from "./board";
 
 const CurrentPlayerDisplay = sjdon(({board}) => {
     const currentPlayer = board.getCurrentPlayer()
     return ["div", {className: "currentPlayerDisplay"},
-        `It's ${playerToProperName(currentPlayer)}s Turn`]
+        `It's ${currentPlayer.longName || "no one"}s Turn`]
 })
 
 const WinnerDisplay = sjdon(({winner}) => {
     return ["div", {className: "winnerDisplay"},
-        winner === null ? "It's a tie!" : `The winner is ${playerToProperName(winner)}`,
+        winner === null ? "It's a tie!" : `The winner is ${winner.longName}`,
     ]
 })
 
