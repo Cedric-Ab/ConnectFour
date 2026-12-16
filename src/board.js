@@ -66,11 +66,58 @@ export class Board {
         return null;
     }
 
-    _isWinner(player) {
+    getWinner() {
+        for (const player of PLAYERS) {
+            if (Board._isWinner(player, (row, col) => this.get(row, col))) {
+                return player
+            }
+        }
+        if (this.isFull()) {
+            return null
+        }
+
+        return undefined
+    }
+
+    getCurrentPlayer() {
+        const counters = Board._countPlayerPieces((row, col) => this.get(row, col))
+
+        let currentLeastPlayerIndex = -1
+        let currentLeastCount = Infinity
+        for (const i in PLAYERS) {
+            const count = counters[i] || 0
+            if (count < currentLeastCount) {
+                currentLeastCount = count
+                currentLeastPlayerIndex = i
+            }
+        }
+
+        if (this.getWinner() !== undefined) {
+            return null
+        } else {
+            return PLAYERS[currentLeastPlayerIndex]
+        }
+    }
+
+    log() {
+        for (let row = 0; row < Board.height; row++) {
+            let result = "";
+            for (let col = 0; col < Board.width; col++) {
+                result += this.get(row, col) === null ? "." : this.get(row, col);
+            }
+            console.log(result)
+        }
+    }
+
+    static _emptyBoardContent() {
+        return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
+    }
+
+    static _isWinner(player, getter) {
         const win_length = 4
 
         const isPlayer = (row, col = undefined) => {
-            return col === undefined ? isPlayer(row[0], row[1]) : this.get(row, col) === player;
+            return col === undefined ? isPlayer(row[0], row[1]) : getter(row, col) === player;
         };
 
         function isWinningLineGenerator(transformer) {
@@ -139,67 +186,62 @@ export class Board {
         return false
     }
 
-    getWinner() {
-        for (const player of PLAYERS) {
-            if (this._isWinner(player)) {
-                return player
-            }
-        }
-        if (this.isFull()) {
-            return null
-        }
-
-        return undefined
-    }
-
-    getCurrentPlayer() {
+    static _countPlayerPieces(getter) {
         const counters = []
+        for (const plKey in PLAYERS) {
+            counters[plKey] = 0
+        }
         for (let row = 0; row < Board.height; row++) {
             for (let col = 0; col < Board.width; col++) {
-                const value = this.get(row, col)
+                const value = getter(row, col)
                 if (value !== null) {
                     const index = PLAYERS.findIndex(player => player === value)
                     if (index !== -1) {
-                        counters[index] = (counters[index] || 0) + 1
+                        counters[index] = counters[index] + 1
                     }
                 }
             }
         }
-
-        let currentLeastPlayerIndex = -1
-        let currentLeastCount = Infinity
-        for (const i in PLAYERS) {
-            const count = counters[i] || 0
-            if (count < currentLeastCount) {
-                currentLeastCount = count
-                currentLeastPlayerIndex = i
-            }
-        }
-
-        if (this.getWinner() !== undefined) {
-            return null
-        } else {
-            return PLAYERS[currentLeastPlayerIndex]
-        }
-    }
-
-    log() {
-        for (let row = 0; row < Board.height; row++) {
-            let result = "";
-            for (let col = 0; col < Board.width; col++) {
-                result += this.get(row, col) === null ? "." : this.get(row, col);
-            }
-            console.log(result)
-        }
-    }
-
-    static _emptyBoardContent() {
-        return Array(this.height).fill(null).map(() => Array(this.width).fill(null))
+        return counters;
     }
 
     static _isValidBoardContent(content) {
+        function checkGravity(content) {
+            for (let column = 0; column < Board.width; column++) {
+                let foundEmpty = false
+                for (let row = 0; row < Board.height; row++) {
+                    if (content[row][column] === null) {
+                        foundEmpty = true
+                    } else if (foundEmpty) {
+                        return false
+                    }
+                }
+            }
+            return true
+        }
+
+        function checkNumPiecesPerPlayer(content) {
+            const counters = Board._countPlayerPieces((row, col) => content[row][col])
+            const minCount = Math.min(...counters)
+            const maxCount = Math.max(...counters)
+            return maxCount - minCount <= 1
+        }
+
+        function checkMaxOneWinner(content) {
+            let winnerCount = 0
+            for (const player of PLAYERS) {
+                if (Board._isWinner(player, (row, col) => content[row][col])) {
+                    winnerCount++
+                }
+            }
+            return winnerCount <= 1
+        }
+
         return Board._isValidBoardGrid(content)
             && content.every(row => row.every(value => value === null || PLAYERS.includes(value)))
+            && checkGravity(content)
+            && checkNumPiecesPerPlayer(content)
+            && checkMaxOneWinner(content)
     }
 
     static _isValidBoardGrid(content) {

@@ -4,7 +4,7 @@ import {Board} from "./board";
 import {BoardDisplay} from "./boardDisplay";
 import {StateDisplay} from "./stateDisplay";
 import {ControlBar} from "./controlBar";
-import {useLocalStorageState} from "./storage";
+import {Persistance} from "./storage";
 import {Model} from "./model";
 import {PLAYERS} from "./player";
 
@@ -20,18 +20,21 @@ const BoardState = sjdon(() => {
     const kill = board => board._state.map(row =>
         row.map(value => value === null ? null : PLAYERS.indexOf(value))
     )
-    const revive = state => Board._isValidBoardGrid(state) ?
-        new Board(state.map(row =>
-            // undefined values make the Board constructor create a new empty board
+    const revive = state => {
+        if (!Board._isValidBoardGrid(state)) return null
+        state = state.map(row =>
             row.map(value => value === null ? null : PLAYERS[value] ?? undefined)
-        )) :
-        new Board()
+        )
+        if (!Board._isValidBoardContent(state)) return null
+        return new Board(state)
+    }
 
-    const [state, setState] = useLocalStorageState('board', new Board(), kill, revive)
+    const [state, setState] = React.useState(new Board())
+    const persistance = React.useRef(new Persistance(kill, revive)).current
     const undo = React.useRef([]).current
     const redo = React.useRef([]).current
 
-    const model = new Model(state, setState, undo, redo)
+    const model = new Model(state, setState, persistance, undo, redo)
     return [Main, {model}]
 })
 
