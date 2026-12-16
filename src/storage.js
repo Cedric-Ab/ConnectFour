@@ -36,8 +36,10 @@ function saveToStorage(key, value) {
     }
 }
 
-export function useLocalStorageState(key, initialValue) {
-    const [value, setValue] = React.useState(() => getFromStorage(key, initialValue))
-    React.useEffect(() => saveToStorage(key, value), [key, value])
+export function useLocalStorageState(key, initialValue, kill = value => value, revive = value => value) {
+    const [value, setValue] = React.useState(
+        () => revive(getFromStorage(key, kill(initialValue)))
+    )
+    React.useEffect(() => saveToStorage(key, kill(value)), [key, value, kill])
     return [value, setValue]
 }

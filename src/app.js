@@ -16,7 +16,8 @@ const Main = sjdon(function ({model}) {
 })
 
 const BoardState = sjdon(() => {
-    const [state, setState] = useLocalStorageState('board', new Board())
+    const [state, setState] = useLocalStorageState('board', new Board(),
+        board => board._state, state => new Board(state))
     const undo = React.useRef([]).current
     const redo = React.useRef([]).current
 
