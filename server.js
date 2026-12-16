@@ -38,8 +38,12 @@ function guidGenerator() {
 }
 
 //  Statische Dateien im Verzeichnis public
-app.use(express.static("public"))
-app.use(express.static("src"))
+// app.use(express.static("public"))
+// app.use(express.static("src"))
+
+const path = require("path")
+// ...after creating the Express app:
+app.use(express.static(path.join(__dirname, "build")))
 
 //  API-Key überprüfen
 //
