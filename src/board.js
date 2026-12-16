@@ -107,7 +107,7 @@ export class Board {
             }
             result += "\n"
         }
-        console.log(result)}
+        console.log(result)
     }
 
     static _emptyBoardContent() {
