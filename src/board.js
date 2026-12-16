@@ -100,13 +100,14 @@ export class Board {
     }
 
     log() {
+        let result = "";
         for (let row = 0; row < Board.height; row++) {
-            let result = "";
             for (let col = 0; col < Board.width; col++) {
                 result += this.get(row, col) === null ? "." : this.get(row, col);
             }
-            console.log(result)
+            result += "\n"
         }
+        console.log(result)
     }
 
     static _emptyBoardContent() {
