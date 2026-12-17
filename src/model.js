@@ -43,7 +43,7 @@ export class Model {
     }
 
     get(row, col) {
-        return this._board.get(row, col)
+        return this._board.load(row, col)
     }
 
     _setBoardTracked(newBoard) {
@@ -98,7 +98,7 @@ export class Model {
     )
 
     _load = (handler) => {
-        return handler.get("board")
+        return handler.load("board")
             .then(board => {
                 if (board === null || board === undefined) {
                     throw new Error("No board found in storage")
