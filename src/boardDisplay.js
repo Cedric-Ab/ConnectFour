@@ -3,7 +3,7 @@ import {Board} from "./board";
 
 const Cell = sjdon(({value, onClick}) => {
     return ["td", {className: "cell"},
-        ["div", {className: "piece", onClick: onClick, "data-state": value},
+        ["div", {className: "piece", onClick: onClick, "data-state": value === null ? "empty" : value.shortName},
             value === null ? "O" : value.shortName
         ]
     ]
@@ -38,5 +38,7 @@ export const BoardDisplay = sjdon(({board}) => {
         content.push(row_content)
     }
 
-    return ["table", {className: "board"}, content]
+    return ["div", {className: "boardFrame"},
+        ["table", {className: "board"}, content]
+    ]
 })

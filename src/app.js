@@ -9,7 +9,7 @@ import {Model} from "./model";
 import {PLAYERS} from "./player";
 
 const Main = sjdon(function ({model}) {
-    return ["div",
+    return ["main", {className: "gameLayout"},
         [StateDisplay, {board: model}],
         [BoardDisplay, {board: model}],
         [ControlBar, {model}]
@@ -38,4 +38,4 @@ const BoardState = sjdon(() => {
     return [Main, {model}]
 })
 
-export const App = sjdon(() => ["div", ["h1", "Connect Four"], [BoardState]])
+export const App = sjdon(() => ["div", {className: "appShell"}, ["h1", "Connect Four"], [BoardState]])
