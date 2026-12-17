@@ -2,12 +2,19 @@ import {Persistance} from "./storage";
 
 describe("ServerStorageHandler", () => {
     const originalFetch = global.fetch;
+    const originalApiBaseUrl = process.env.REACT_APP_API_BASE_URL;
 
     beforeEach(() => {
+        process.env.REACT_APP_API_BASE_URL = "https://api.example.test";
         global.fetch = jest.fn().mockResolvedValue({ok: true});
     });
 
     afterEach(() => {
+        if (originalApiBaseUrl === undefined) {
+            delete process.env.REACT_APP_API_BASE_URL;
+        } else {
+            process.env.REACT_APP_API_BASE_URL = originalApiBaseUrl;
+        }
         if (originalFetch === undefined) {
             delete global.fetch;
         } else {
@@ -21,12 +28,20 @@ describe("ServerStorageHandler", () => {
         await new Persistance().server.save("board", value);
 
         expect(global.fetch).toHaveBeenCalledWith(
-            expect.stringContaining("/api/data/board?api-key=c4game"),
+            expect.stringContaining("https://api.example.test/api/data/board?api-key=c4game"),
             expect.objectContaining({
                 method: "PUT",
                 body: JSON.stringify(value)
             })
         );
+    });
+
+    it("rejects server requests when no API URL is configured", async () => {
+        delete process.env.REACT_APP_API_BASE_URL;
+
+        await expect(new Persistance().server.has("board"))
+            .rejects.toThrow("Server API URL is not configured");
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it("reports whether a server board exists", async () => {

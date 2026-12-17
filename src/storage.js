@@ -1,5 +1,3 @@
-const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || window.location.origin;
-
 class StorageHandler {
     async has(key) {
         throw new Error("StorageHandler.has() must be implemented by subclasses")
@@ -74,9 +72,12 @@ class LocalStorageHandler extends StorageHandler {
 
 class ServerStorageHandler extends StorageHandler {
     _buildUrl(key) {
+        const apiBaseUrl = process.env.REACT_APP_API_BASE_URL;
+        if (!apiBaseUrl) throw new Error("Server API URL is not configured");
+
         const endpoint = new URL(
             `api/data/${encodeURIComponent(key)}`,
-            `${API_BASE_URL.replace(/\/+$/, "")}/`
+            `${apiBaseUrl.replace(/\/+$/, "")}/`
         );
         endpoint.searchParams.set("api-key", "c4game");
         return endpoint.toString();
@@ -89,7 +90,7 @@ class ServerStorageHandler extends StorageHandler {
         })
             .then(r => {
                 if (r.status === 404) {
-                    const contentType = r.headers && r.headers.get("content-type") || ""
+                    const contentType = (r.headers && r.headers.get("content-type")) || ""
                     if (!contentType.includes("application/json")) {
                         throw new Error("Server API is unavailable")
                     }
