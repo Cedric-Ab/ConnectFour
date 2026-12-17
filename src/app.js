@@ -77,4 +77,10 @@ const StorageState = sjdon(() => {
     return [BoardState, {persistance, availability, onSuccessfulSave, onServerSaveError}]
 })
 
-export const App = sjdon(() => ["div", {className: "appShell"}, ["h1", "Connect Four"], [StorageState]])
+export const App = sjdon(() => ["div", {className: "appShell"},
+    ["h1", "Connect Four"],
+    [StorageState],
+    ["footer", {className: "appFooter"},
+        ["a", {className: "documentationLink", href: `${process.env.PUBLIC_URL}/documentation.html`}, "Project documentation"]
+    ]
+])
