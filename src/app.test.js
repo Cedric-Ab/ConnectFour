@@ -12,7 +12,12 @@ describe("StorageState", () => {
         window.localStorage.clear();
         global.fetch = jest.fn().mockImplementation((url, request) =>
             request.method === "GET"
-                ? Promise.resolve({ok: false, status: 404, statusText: "Not Found"})
+                ? Promise.resolve({
+                    ok: false,
+                    status: 404,
+                    statusText: "Not Found",
+                    headers: {get: () => "application/json; charset=utf-8"}
+                })
                 : Promise.resolve({ok: true, status: 200})
         );
     });

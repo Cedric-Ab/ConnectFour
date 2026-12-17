@@ -88,7 +88,13 @@ class ServerStorageHandler extends StorageHandler {
             headers: {"Content-Type": "application/json"}
         })
             .then(r => {
-                if (r.status === 404) return false
+                if (r.status === 404) {
+                    const contentType = r.headers && r.headers.get("content-type") || ""
+                    if (!contentType.includes("application/json")) {
+                        throw new Error("Server API is unavailable")
+                    }
+                    return false
+                }
                 if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
                 return true
             })
