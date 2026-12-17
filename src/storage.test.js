@@ -45,26 +45,32 @@ describe("ServerStorageHandler", () => {
     });
 
     it("reports whether a server board exists", async () => {
-        global.fetch.mockResolvedValueOnce({ok: true, status: 200});
+        global.fetch
+            .mockResolvedValueOnce({ok: true, status: 200})
+            .mockResolvedValueOnce({ok: true, status: 200});
 
         await expect(new Persistance().server.has("board")).resolves.toBe(true);
 
-        global.fetch.mockResolvedValueOnce({
-            ok: false,
-            status: 404,
-            headers: {get: () => "application/json; charset=utf-8"}
-        });
+        global.fetch
+            .mockResolvedValueOnce({ok: true, status: 200})
+            .mockResolvedValueOnce({
+                ok: false,
+                status: 404,
+                headers: {get: () => "application/json; charset=utf-8"}
+            });
         await expect(new Persistance().server.has("board")).resolves.toBe(false);
     });
 
-    it("rejects an HTML 404 response from a static host without an API", async () => {
+    it("rejects a 404 health response even when the static host returns JSON", async () => {
         global.fetch.mockResolvedValueOnce({
             ok: false,
             status: 404,
-            headers: {get: () => "text/html; charset=utf-8"}
+            statusText: "Not Found",
+            headers: {get: () => "application/json; charset=utf-8"}
         });
 
         await expect(new Persistance().server.has("board")).rejects.toThrow("Server API is unavailable");
+        expect(global.fetch).toHaveBeenCalledTimes(1);
     });
 
     it("rejects server presence checks for HTTP and network errors", async () => {
@@ -73,6 +79,23 @@ describe("ServerStorageHandler", () => {
 
         global.fetch.mockRejectedValueOnce(new Error("Network error"));
         await expect(new Persistance().server.has("board")).rejects.toThrow("Network error");
+    });
+
+    it("checks server health before checking whether a board exists", async () => {
+        global.fetch
+            .mockResolvedValueOnce({ok: true, status: 200})
+            .mockResolvedValueOnce({
+                ok: false,
+                status: 404,
+                headers: {get: () => "application/json; charset=utf-8"}
+            });
+
+        await expect(new Persistance().server.has("board")).resolves.toBe(false);
+
+        expect(global.fetch.mock.calls.map(([url]) => url)).toEqual([
+            "https://api.example.test/api/health?api-key=c4game",
+            "https://api.example.test/api/data/board?api-key=c4game"
+        ]);
     });
 });
 

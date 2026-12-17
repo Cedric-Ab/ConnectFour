@@ -37,7 +37,7 @@ const BoardState = sjdon(({persistance, availability, onSuccessfulSave, onServer
     return ["div", {className: "boardState"},
         [Main, {model}],
         availability.server === "error"
-            ? ["p", {className: "storageError", role: "status"}, "Server storage is unavailable. Set REACT_APP_API_BASE_URL to a running API."]
+            ? ["p", {className: "storageError", role: "status"}, "Server storage is unavailable. Check REACT_APP_API_BASE_URL and ensure the API is running."]
             : null
     ]
 })

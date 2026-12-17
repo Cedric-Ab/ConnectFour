@@ -32,6 +32,26 @@ const request = (method, id, value) => new Promise((resolve, reject) => {
     req.end()
 })
 
+const healthRequest = apiKey => new Promise((resolve, reject) => {
+    const req = http.get(`${baseUrl}/api/health?api-key=${apiKey}`, response => {
+        let body = ""
+        response.setEncoding("utf8")
+        response.on("data", chunk => body += chunk)
+        response.on("end", () => resolve({
+            status: response.statusCode,
+            body: body ? JSON.parse(body) : undefined
+        }))
+    })
+    req.on("error", reject)
+})
+
+test("health endpoint confirms that the API is available", async () => {
+    const response = await healthRequest("c4game")
+
+    expect(response.status).toBe(200)
+    expect(response.body).toEqual({status: "ok"})
+})
+
 test("PUT creates and replaces data that can be read back", async () => {
     const id = `put-test-${Date.now()}`
     const initialValue = {turn: 1}

@@ -30,4 +30,4 @@ Local saves use the browser's local storage. Server saves use the Express API; i
 
 ### Deployment
 
-GitHub Pages hosts only the frontend, not the Express API. To enable server saves, deploy the API separately and set `REACT_APP_API_BASE_URL` to its base URL when building the frontend; the API must allow requests from the frontend origin. Without this setting, server storage is unavailable and its save/load controls remain disabled. Local storage works without an API.
+GitHub Pages hosts only the frontend, not the Express API. To enable server saves, deploy the API separately (including the `/api/health` endpoint in `server.js`) and set `REACT_APP_API_BASE_URL` to its base URL when building the frontend; the API must allow requests from the frontend origin. The app checks `/api/health` on startup and disables server save/load if the API is unavailable. Local storage works without an API.

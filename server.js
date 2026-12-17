@@ -69,6 +69,10 @@ app.use(express.json())
 //  gültige API-Keys
 const apiKeys = ["wbeweb", "c4game"]
 
+app.get("/api/health", function (req, res) {
+  res.json({ status: "ok" })
+})
+
 //  unsere tolle in-memory Datenbank :)
 const data = { 1234567890: { demodata: "wbe is an inspiring challenge" } }
 

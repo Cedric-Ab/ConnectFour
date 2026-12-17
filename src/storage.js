@@ -71,12 +71,12 @@ class LocalStorageHandler extends StorageHandler {
 }
 
 class ServerStorageHandler extends StorageHandler {
-    _buildUrl(key) {
+    _buildUrl(path) {
         const apiBaseUrl = process.env.REACT_APP_API_BASE_URL;
         if (!apiBaseUrl) throw new Error("Server API URL is not configured");
 
         const endpoint = new URL(
-            `api/data/${encodeURIComponent(key)}`,
+            `api/${path}`,
             `${apiBaseUrl.replace(/\/+$/, "")}/`
         );
         endpoint.searchParams.set("api-key", "c4game");
@@ -84,7 +84,16 @@ class ServerStorageHandler extends StorageHandler {
     }
 
     async has(key) {
-        return fetch(this._buildUrl(key), {
+        const healthResponse = await fetch(this._buildUrl("health"), {
+            method: "GET",
+            headers: {"Content-Type": "application/json"}
+        });
+        if (healthResponse.status === 404) {
+            throw new Error("Server API is unavailable");
+        }
+        if (!healthResponse.ok) throw new Error(`${healthResponse.status} ${healthResponse.statusText}`);
+
+        return fetch(this._buildUrl(`data/${encodeURIComponent(key)}`), {
             method: "GET",
             headers: {"Content-Type": "application/json"}
         })
@@ -102,7 +111,7 @@ class ServerStorageHandler extends StorageHandler {
     }
 
     async load(key) {
-        return fetch(this._buildUrl(key), {
+        return fetch(this._buildUrl(`data/${encodeURIComponent(key)}`), {
             method: "GET",
             headers: {"Content-Type": "application/json"}
         })
@@ -114,7 +123,7 @@ class ServerStorageHandler extends StorageHandler {
     }
 
     async save(key, value) {
-        return fetch(this._buildUrl(key), {
+        return fetch(this._buildUrl(`data/${encodeURIComponent(key)}`), {
             method: "PUT",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify(value)
