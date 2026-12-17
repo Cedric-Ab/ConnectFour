@@ -15,16 +15,18 @@ export class Model {
 
     _storageAvailability
     _onSuccessfulSave
+    _onServerSaveError
 
     _undoStack
     _redoStack
 
-    constructor(board, setBoard, persistance, undo, redo, storageAvailability = {}, onSuccessfulSave = () => {}) {
+    constructor(board, setBoard, persistance, undo, redo, storageAvailability = {}, onSuccessfulSave = () => {}, onServerSaveError = () => {}) {
         this._board = board
         this._setBoard = setBoard
         this._persistance = persistance
         this._storageAvailability = storageAvailability
         this._onSuccessfulSave = onSuccessfulSave
+        this._onServerSaveError = onServerSaveError
         this._undoStack = undo
         this._redoStack = redo
 
@@ -42,7 +44,7 @@ export class Model {
             this._load.bind(this, this._persistance.server)
         )
         this.saveServer = new ModelAction(
-            () => true,
+            () => this._storageAvailability.server === "available" || this._storageAvailability.server === "empty",
             this._save.bind(this, this._persistance.server, "server")
         )
     }
@@ -115,6 +117,10 @@ export class Model {
         .then(result => {
             this._onSuccessfulSave(storage)
             return result
+        })
+        .catch(error => {
+            if (storage === "server") this._onServerSaveError(error)
+            throw error
         })
 
     log() {

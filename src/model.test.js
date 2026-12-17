@@ -18,8 +18,9 @@ const createHarness = (initialBoard = new Board()) => {
         get board() {
             return board;
         },
-        model: (availability = {local: "checking", server: "checking"}, onSuccessfulSave = () => {}) =>
-            new Model(board, newBoard => board = newBoard, persistance, undo, redo, availability, onSuccessfulSave)
+        persistance,
+        model: (availability = {local: "checking", server: "checking"}, onSuccessfulSave = () => {}, onServerSaveError = () => {}) =>
+            new Model(board, newBoard => board = newBoard, persistance, undo, redo, availability, onSuccessfulSave, onServerSaveError)
     };
 };
 
@@ -57,6 +58,16 @@ describe("Model state and actions", () => {
         expect(model.loadServer.isEnabled()).toBe(false);
     });
 
+    it("enables server save only when the server is reachable", () => {
+        const checking = createHarness().model({local: "empty", server: "checking"});
+        const unreachable = createHarness().model({local: "empty", server: "error"});
+        const reachableAndEmpty = createHarness().model({local: "empty", server: "empty"});
+
+        expect(checking.saveServer.isEnabled()).toBe(false);
+        expect(unreachable.saveServer.isEnabled()).toBe(false);
+        expect(reachableAndEmpty.saveServer.isEnabled()).toBe(true);
+    });
+
     it("notifies storage state after a successful save to the matching store", async () => {
         const onSuccessfulSave = jest.fn();
         const model = createHarness().model({local: "empty", server: "empty"}, onSuccessfulSave);
@@ -66,6 +77,21 @@ describe("Model state and actions", () => {
 
         expect(onSuccessfulSave).toHaveBeenNthCalledWith(1, "local");
         expect(onSuccessfulSave).toHaveBeenNthCalledWith(2, "server");
+    });
+
+    it("reports a failed server save so its availability can be disabled", async () => {
+        const harness = createHarness();
+        const availability = {local: "empty", server: "empty"};
+        const onServerSaveError = jest.fn(() => availability.server = "error");
+        harness.persistance.server.save.mockRejectedValue(new Error("Network error"));
+        const model = harness.model(availability, () => {}, onServerSaveError);
+
+        expect(model.saveServer.isEnabled()).toBe(true);
+
+        await expect(model.saveServer.action()).rejects.toThrow("Network error");
+
+        expect(onServerSaveError).toHaveBeenCalledWith(expect.any(Error));
+        expect(model.saveServer.isEnabled()).toBe(false);
     });
 
     it("renders unavailable load actions as disabled buttons", () => {

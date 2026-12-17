@@ -31,6 +31,7 @@ describe("StorageState", () => {
 
         await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
         expect(global.fetch.mock.calls.map(([, request]) => request.method)).toEqual(["GET"]);
+        await waitFor(() => expect(screen.getByRole("button", {name: "Save Server"}).disabled).toBe(false));
         expect(screen.getByRole("button", {name: "Load Local"}).disabled).toBe(true);
         expect(screen.getByRole("button", {name: "Load Server"}).disabled).toBe(true);
 

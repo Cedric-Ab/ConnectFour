@@ -28,12 +28,12 @@ const revive = state => {
     return new Board(state)
 }
 
-const BoardState = sjdon(({persistance, availability, onSuccessfulSave}) => {
+const BoardState = sjdon(({persistance, availability, onSuccessfulSave, onServerSaveError}) => {
     const [state, setState] = React.useState(new Board())
     const undo = React.useRef([]).current
     const redo = React.useRef([]).current
 
-    const model = new Model(state, setState, persistance, undo, redo, availability, onSuccessfulSave)
+    const model = new Model(state, setState, persistance, undo, redo, availability, onSuccessfulSave, onServerSaveError)
     return [Main, {model}]
 })
 
@@ -71,9 +71,10 @@ const StorageState = sjdon(() => {
         if (storage === "local") setLocalAvailability("available")
         if (storage === "server") setServerAvailability("available")
     }
+    const onServerSaveError = () => setServerAvailability("error")
     const availability = {local: localAvailability, server: serverAvailability}
 
-    return [BoardState, {persistance, availability, onSuccessfulSave}]
+    return [BoardState, {persistance, availability, onSuccessfulSave, onServerSaveError}]
 })
 
 export const App = sjdon(() => ["div", ["h1", "Connect Four"], [StorageState]])
