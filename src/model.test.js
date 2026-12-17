@@ -1,4 +1,7 @@
+import React from "react";
+import {render, screen} from "@testing-library/react";
 import {Board} from "./board";
+import {ControlBar} from "./controlBar";
 import {Model} from "./model";
 import {BLUE, RED} from "./player";
 
@@ -7,15 +10,16 @@ const createHarness = (initialBoard = new Board()) => {
     const undo = [];
     const redo = [];
     const persistance = {
-        local: {get: jest.fn(), save: jest.fn()},
-        server: {get: jest.fn(), save: jest.fn()}
+        local: {load: jest.fn(), save: jest.fn().mockResolvedValue()},
+        server: {load: jest.fn(), save: jest.fn().mockResolvedValue()}
     };
 
     return {
         get board() {
             return board;
         },
-        model: () => new Model(board, newBoard => board = newBoard, persistance, undo, redo)
+        model: (availability = {local: "checking", server: "checking"}, onSuccessfulSave = () => {}) =>
+            new Model(board, newBoard => board = newBoard, persistance, undo, redo, availability, onSuccessfulSave)
     };
 };
 
@@ -34,6 +38,43 @@ describe("Model state and actions", () => {
         model.redo.action();
 
         expect(harness.board.isEmpty()).toBe(true);
+    });
+
+    it("enables each load action only when its own storage is available", () => {
+        const localAvailable = createHarness().model({local: "available", server: "empty"});
+        expect(localAvailable.loadLocal.isEnabled()).toBe(true);
+        expect(localAvailable.loadServer.isEnabled()).toBe(false);
+
+        const serverAvailable = createHarness().model({local: "empty", server: "available"});
+        expect(serverAvailable.loadLocal.isEnabled()).toBe(false);
+        expect(serverAvailable.loadServer.isEnabled()).toBe(true);
+    });
+
+    it("keeps load actions disabled while availability is checking or has errored", () => {
+        const model = createHarness().model({local: "checking", server: "error"});
+
+        expect(model.loadLocal.isEnabled()).toBe(false);
+        expect(model.loadServer.isEnabled()).toBe(false);
+    });
+
+    it("notifies storage state after a successful save to the matching store", async () => {
+        const onSuccessfulSave = jest.fn();
+        const model = createHarness().model({local: "empty", server: "empty"}, onSuccessfulSave);
+
+        await model.saveLocal.action();
+        await model.saveServer.action();
+
+        expect(onSuccessfulSave).toHaveBeenNthCalledWith(1, "local");
+        expect(onSuccessfulSave).toHaveBeenNthCalledWith(2, "server");
+    });
+
+    it("renders unavailable load actions as disabled buttons", () => {
+        const model = createHarness().model({local: "empty", server: "available"});
+
+        render(React.createElement(ControlBar, {model}));
+
+        expect(screen.getByRole("button", {name: "Load Local"}).disabled).toBe(true);
+        expect(screen.getByRole("button", {name: "Load Server"}).disabled).toBe(false);
     });
 
     it("updates the board and enables restart and undo", () => {

@@ -1,6 +1,10 @@
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || window.location.origin;
 
 class StorageHandler {
+    async has(key) {
+        throw new Error("StorageHandler.has() must be implemented by subclasses")
+    }
+
     async load(key) {
         throw new Error("StorageHandler.load() must be implemented by subclasses")
     }
@@ -16,6 +20,17 @@ class LocalStorageHandler extends StorageHandler {
     constructor(storageMode = undefined) {
         super();
         this._storageMode = storageMode === undefined ? LocalStorageHandler.getDefaultStorageMode() : storageMode;
+    }
+
+    async has(key) {
+        if (this._storageMode === null) {
+            throw new Error("Storage is unavailable")
+        }
+        try {
+            return this._storageMode.getItem(key) !== null
+        } catch {
+            throw new Error("Storage is unavailable")
+        }
     }
 
     async load(key) {
@@ -67,6 +82,18 @@ class ServerStorageHandler extends StorageHandler {
         return endpoint.toString();
     }
 
+    async has(key) {
+        return fetch(this._buildUrl(key), {
+            method: "GET",
+            headers: {"Content-Type": "application/json"}
+        })
+            .then(r => {
+                if (r.status === 404) return false
+                if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
+                return true
+            })
+    }
+
     async load(key) {
         return fetch(this._buildUrl(key), {
             method: "GET",
@@ -106,6 +133,10 @@ class StorageHandlerWrapper extends StorageHandler {
     async load(key) {
         const result = await this._handler.load(key);
         return result === null ? null : this._revive(result);
+    }
+
+    async has(key) {
+        return this._handler.has(key);
     }
 
     async save(key, value) {

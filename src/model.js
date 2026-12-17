@@ -13,32 +13,37 @@ export class Model {
 
     _persistance
 
+    _storageAvailability
+    _onSuccessfulSave
+
     _undoStack
     _redoStack
 
-    constructor(board, setBoard, persistance, undo, redo) {
+    constructor(board, setBoard, persistance, undo, redo, storageAvailability = {}, onSuccessfulSave = () => {}) {
         this._board = board
         this._setBoard = setBoard
         this._persistance = persistance
+        this._storageAvailability = storageAvailability
+        this._onSuccessfulSave = onSuccessfulSave
         this._undoStack = undo
         this._redoStack = redo
 
         this.loadLocal = new ModelAction(
-            () => true,
+            () => this._storageAvailability.local === "available",
             this._load.bind(this, this._persistance.local)
         )
         this.saveLocal = new ModelAction(
             () => true,
-            this._save.bind(this, this._persistance.local)
+            this._save.bind(this, this._persistance.local, "local")
         )
 
         this.loadServer = new ModelAction(
-            () => true,
+            () => this._storageAvailability.server === "available",
             this._load.bind(this, this._persistance.server)
         )
         this.saveServer = new ModelAction(
             () => true,
-            this._save.bind(this, this._persistance.server)
+            this._save.bind(this, this._persistance.server, "server")
         )
     }
 
@@ -106,7 +111,11 @@ export class Model {
             })
             .then(board => this._setBoardTracked(board))
     }
-    _save = (handler) => handler.save("board", this._board)
+    _save = (handler, storage) => handler.save("board", this._board)
+        .then(result => {
+            this._onSuccessfulSave(storage)
+            return result
+        })
 
     log() {
         console.log("======= Board ======")
