@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="theme-color" content="#f5f7fb"/>
+    <meta name="description" content="Project documentation for the Connect Four game."/>
+    <title>Connect Four — Project Documentation</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg"/>
+    <link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+<main class="documentation">
+    <header class="documentationHeader">
+        <p class="documentationEyebrow">WBE · Miniproject</p>
+        <h1>Connect Four</h1>
+        <p class="documentationSubtitle">Project documentation</p>
+        <p class="documentationTeam"><strong>Team:</strong> Cédric Ab</p>
+    </header>
+
+    <section>
+        <h2>About the game</h2>
+        <p>A two-player Connect Four game on a 7 × 6 board. Players take turns dropping red and blue pieces into a column; the first to connect four horizontally, vertically, or diagonally wins. A full board with no winner is a draw.</p>
+    </section>
+
+    <section>
+        <h2>Features</h2>
+        <ul>
+            <li>Turn, winner, and draw status are shown as the game progresses.</li>
+            <li>Undo and redo support multiple moves; Restart begins a fresh game.</li>
+            <li>Save and load a board in browser storage, or use the optional server storage.</li>
+            <li>Responsive layout and touch-friendly board interaction.</li>
+        </ul>
+    </section>
+
+    <section>
+        <h2>Implementation</h2>
+        <p>The interface is built with React and the project’s SJDON renderer. The board rules live in the <code>Board</code> model; a React state hook holds the current board, while the game model coordinates moves, history, and persistence. The UI is split into board, status, and control components.</p>
+        <p class="documentationNote">Local saves use the browser’s local storage. Server saves use the Express API; its sample data store is in memory and is cleared when the server restarts. Server storage therefore needs a running API and is not durable across restarts.</p>
+    </section>
+
+    <section>
+        <h2>Project links</h2>
+        <ul>
+            <li><a href="https://cedric-ab.github.io/ConnectFour/">Try the game</a></li>
+            <li><a href="https://github.com/Cedric-Ab/ConnectFour">Git repository</a></li>
+        </ul>
+    </section>
+
+    <footer class="documentationFooter">
+        <a class="documentationBackLink" href="./index.html">← Back to the game</a>
+    </footer>
+</main>
+</body>
+</html>
