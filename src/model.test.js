@@ -1,4 +1,7 @@
+import React from "react";
+import {render, screen} from "@testing-library/react";
 import {Board} from "./board";
+import {ControlBar} from "./controlBar";
 import {Model} from "./model";
 import {BLUE, RED} from "./player";
 
@@ -7,15 +10,17 @@ const createHarness = (initialBoard = new Board()) => {
     const undo = [];
     const redo = [];
     const persistance = {
-        local: {get: jest.fn(), save: jest.fn()},
-        server: {get: jest.fn(), save: jest.fn()}
+        local: {load: jest.fn(), save: jest.fn().mockResolvedValue()},
+        server: {load: jest.fn(), save: jest.fn().mockResolvedValue()}
     };
 
     return {
         get board() {
             return board;
         },
-        model: () => new Model(board, newBoard => board = newBoard, persistance, undo, redo)
+        persistance,
+        model: (availability = {local: "checking", server: "checking"}, onSuccessfulSave = () => {}, onServerSaveError = () => {}) =>
+            new Model(board, newBoard => board = newBoard, persistance, undo, redo, availability, onSuccessfulSave, onServerSaveError)
     };
 };
 
@@ -34,6 +39,68 @@ describe("Model state and actions", () => {
         model.redo.action();
 
         expect(harness.board.isEmpty()).toBe(true);
+    });
+
+    it("enables each load action only when its own storage is available", () => {
+        const localAvailable = createHarness().model({local: "available", server: "empty"});
+        expect(localAvailable.loadLocal.isEnabled()).toBe(true);
+        expect(localAvailable.loadServer.isEnabled()).toBe(false);
+
+        const serverAvailable = createHarness().model({local: "empty", server: "available"});
+        expect(serverAvailable.loadLocal.isEnabled()).toBe(false);
+        expect(serverAvailable.loadServer.isEnabled()).toBe(true);
+    });
+
+    it("keeps load actions disabled while availability is checking or has errored", () => {
+        const model = createHarness().model({local: "checking", server: "error"});
+
+        expect(model.loadLocal.isEnabled()).toBe(false);
+        expect(model.loadServer.isEnabled()).toBe(false);
+    });
+
+    it("enables server save only when the server is reachable", () => {
+        const checking = createHarness().model({local: "empty", server: "checking"});
+        const unreachable = createHarness().model({local: "empty", server: "error"});
+        const reachableAndEmpty = createHarness().model({local: "empty", server: "empty"});
+
+        expect(checking.saveServer.isEnabled()).toBe(false);
+        expect(unreachable.saveServer.isEnabled()).toBe(false);
+        expect(reachableAndEmpty.saveServer.isEnabled()).toBe(true);
+    });
+
+    it("notifies storage state after a successful save to the matching store", async () => {
+        const onSuccessfulSave = jest.fn();
+        const model = createHarness().model({local: "empty", server: "empty"}, onSuccessfulSave);
+
+        await model.saveLocal.action();
+        await model.saveServer.action();
+
+        expect(onSuccessfulSave).toHaveBeenNthCalledWith(1, "local");
+        expect(onSuccessfulSave).toHaveBeenNthCalledWith(2, "server");
+    });
+
+    it("reports a failed server save so its availability can be disabled", async () => {
+        const harness = createHarness();
+        const availability = {local: "empty", server: "empty"};
+        const onServerSaveError = jest.fn(() => availability.server = "error");
+        harness.persistance.server.save.mockRejectedValue(new Error("Network error"));
+        const model = harness.model(availability, () => {}, onServerSaveError);
+
+        expect(model.saveServer.isEnabled()).toBe(true);
+
+        await expect(model.saveServer.action()).rejects.toThrow("Network error");
+
+        expect(onServerSaveError).toHaveBeenCalledWith(expect.any(Error));
+        expect(model.saveServer.isEnabled()).toBe(false);
+    });
+
+    it("renders unavailable load actions as disabled buttons", () => {
+        const model = createHarness().model({local: "empty", server: "available"});
+
+        render(React.createElement(ControlBar, {model}));
+
+        expect(screen.getByRole("button", {name: "Load Local"}).disabled).toBe(true);
+        expect(screen.getByRole("button", {name: "Load Server"}).disabled).toBe(false);
     });
 
     it("updates the board and enables restart and undo", () => {
