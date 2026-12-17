@@ -39,6 +39,6 @@ export const BoardDisplay = sjdon(({board}) => {
     }
 
     return ["div", {className: "boardFrame"},
-        ["table", {className: "board"}, content]
+        ["table", {className: "board", onContextMenu: event => event.preventDefault()}, content]
     ]
 })
