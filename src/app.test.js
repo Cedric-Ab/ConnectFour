@@ -7,9 +7,11 @@ jest.mock("./stateDisplay", () => ({StateDisplay: () => null}));
 
 describe("StorageState", () => {
     const originalFetch = global.fetch;
+    const originalApiBaseUrl = process.env.REACT_APP_API_BASE_URL;
 
     beforeEach(() => {
         window.localStorage.clear();
+        process.env.REACT_APP_API_BASE_URL = "https://api.example.test";
         global.fetch = jest.fn().mockImplementation((url, request) =>
             request.method === "GET"
                 ? Promise.resolve({
@@ -24,6 +26,11 @@ describe("StorageState", () => {
 
     afterEach(() => {
         window.localStorage.clear();
+        if (originalApiBaseUrl === undefined) {
+            delete process.env.REACT_APP_API_BASE_URL;
+        } else {
+            process.env.REACT_APP_API_BASE_URL = originalApiBaseUrl;
+        }
         if (originalFetch === undefined) {
             delete global.fetch;
         } else {
@@ -46,5 +53,35 @@ describe("StorageState", () => {
 
         fireEvent.click(screen.getByRole("button", {name: "Save Server"}));
         await waitFor(() => expect(screen.getByRole("button", {name: "Load Server"}).disabled).toBe(false));
+    });
+
+    it("keeps server storage unavailable when no API URL is configured", async () => {
+        delete process.env.REACT_APP_API_BASE_URL;
+        render(React.createElement(App));
+
+        expect((await screen.findByRole("status")).textContent).toContain("Server storage is unavailable");
+        expect(screen.getByRole("button", {name: "Save Server"}).disabled).toBe(true);
+        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("shows a failed server save instead of leaving an unhandled promise rejection", async () => {
+        global.fetch = jest.fn().mockImplementation((url, request) =>
+            request.method === "GET"
+                ? Promise.resolve({
+                    ok: false,
+                    status: 404,
+                    statusText: "Not Found",
+                    headers: {get: () => "application/json; charset=utf-8"}
+                })
+                : Promise.resolve({ok: false, status: 405, statusText: "Method Not Allowed"})
+        );
+        render(React.createElement(App));
+
+        const saveServerButton = await screen.findByRole("button", {name: "Save Server"});
+        await waitFor(() => expect(saveServerButton.disabled).toBe(false));
+        fireEvent.click(saveServerButton);
+
+        expect((await screen.findByRole("alert")).textContent).toContain("405 Method Not Allowed");
+        expect(saveServerButton.disabled).toBe(true);
     });
 });

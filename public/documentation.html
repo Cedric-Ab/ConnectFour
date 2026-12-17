@@ -40,6 +40,11 @@
     </section>
 
     <section>
+        <h2>Deployment</h2>
+        <p>GitHub Pages hosts only the frontend, not the Express API. To enable server saves, deploy the API separately and set <code>REACT_APP_API_BASE_URL</code> to its base URL when building the frontend; the API must allow requests from the frontend origin. Without this setting, server storage is unavailable and its save/load controls remain disabled. Local storage works without an API.</p>
+    </section>
+
+    <section>
         <h2>Project links</h2>
         <ul>
             <li><a href="https://cedric-ab.github.io/ConnectFour/">Try the game</a></li>
