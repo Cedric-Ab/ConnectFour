@@ -33,7 +33,7 @@ export const BoardDisplay = sjdon(({board}) => {
     for (let row = 0; row < Board.HEIGHT; row++) {
         const row_content = ["tr"]
         for (let col = 0; col < Board.WIDTH; col++) {
-            row_content.push([Cell, {value: board.load(row, col), onClick: () => onClick(col)}])
+            row_content.push([Cell, {value: board.get(row, col), onClick: () => onClick(col)}])
         }
         content.push(row_content)
     }

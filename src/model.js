@@ -43,7 +43,7 @@ export class Model {
     }
 
     get(row, col) {
-        return this._board.load(row, col)
+        return this._board.get(row, col)
     }
 
     _setBoardTracked(newBoard) {
