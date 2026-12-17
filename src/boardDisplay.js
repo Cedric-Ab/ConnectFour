@@ -1,44 +1,138 @@
 import {sjdon} from "./sjdon";
 import {Board} from "./board";
 
-const Cell = sjdon(({value, onClick}) => {
+const setCurrentPlayerPiece = (board, row, col) => {
+    const value = board.getCurrentPlayer()
+    if (value != null) {
+        board.set(row, col, value)
+    }
+}
+
+const getColumnAtPoint = (boardElement, event) => {
+    const target = document.elementFromPoint?.(event.clientX, event.clientY) || event.target
+    const cell = target?.closest?.(".cell")
+    return cell && boardElement.contains(cell) ? cell.cellIndex : null
+}
+
+const Cell = sjdon(({board, row, col}) => {
+    const value = board.get(row, col)
+
+    const dataState = value === null ? "empty" : value.shortName
+    const displayValue = value === null ? "O" : value.shortName
+
+    const targetRow = board.getFirstEmptyFieldInCol(col)
+    const isTargetCell = targetRow === row
+
+    const onClick = (event) => {
+        const boardElement = event.currentTarget.closest(".board")
+        if (boardElement?.dataset.touchClickPending === "true") {
+            delete boardElement.dataset.touchClickPending
+            return
+        }
+
+        if (event.button === 0 && targetRow !== null) {
+            setCurrentPlayerPiece(board, targetRow, col)
+        }
+    }
+
     return ["td", {className: "cell"},
-        ["div", {className: "piece", onClick: onClick, "data-state": value === null ? "empty" : value.shortName},
-            value === null ? "O" : value.shortName
+        ["div",
+            {
+                className: "piece",
+                onClick,
+                "data-state": dataState,
+                "data-target": isTargetCell
+            },
+            displayValue
         ]
     ]
 })
 
 export const BoardDisplay = sjdon(({board}) => {
-
-    const setCell = (row, col, value = undefined) => {
-        if (value === undefined) {
-            value = board.getCurrentPlayer()
-        }
-        if (value != null) {
-            board.set(row, col, value)
-        } else {
-            console.log(`Cannot set cell at (${row}, ${col}) because there is no current player`)
-        }
-    }
-
-    const onClick = (col) => {
-        const row = board.getFirstEmptyFieldInCol(col)
-        if (row !== null) {
-            setCell(row, col)
-        }
-    }
-
     const content = ["tbody"]
     for (let row = 0; row < Board.HEIGHT; row++) {
         const row_content = ["tr"]
         for (let col = 0; col < Board.WIDTH; col++) {
-            row_content.push([Cell, {value: board.get(row, col), onClick: () => onClick(col)}])
+            row_content.push([Cell, {board, row, col}])
         }
         content.push(row_content)
     }
 
+    const onPointerDown = event => {
+        const boardElement = event.currentTarget
+        if (event.pointerType !== "touch") {
+            delete boardElement.dataset.touchInput
+            return
+        }
+
+        boardElement.dataset.touchInput = "true"
+        const col = getColumnAtPoint(boardElement, event)
+        if (col !== null) {
+            boardElement.dataset.activeColumn = col + 1
+            boardElement.dataset.activePointer = event.pointerId
+        }
+    }
+
+    const onPointerMove = event => {
+        const boardElement = event.currentTarget
+        if (event.pointerType !== "touch") {
+            delete boardElement.dataset.touchInput
+            return
+        }
+        if (boardElement.dataset.activePointer !== String(event.pointerId)) {
+            return
+        }
+
+        const col = getColumnAtPoint(boardElement, event)
+        if (col === null) {
+            delete boardElement.dataset.activeColumn
+        } else {
+            boardElement.dataset.activeColumn = col + 1
+        }
+    }
+
+    const onPointerUp = event => {
+        const boardElement = event.currentTarget
+        if (event.pointerType !== "touch") {
+            return
+        }
+
+        if (boardElement.dataset.activePointer !== String(event.pointerId)) {
+            return
+        }
+
+        const col = getColumnAtPoint(boardElement, event)
+        delete boardElement.dataset.activeColumn
+        delete boardElement.dataset.activePointer
+        boardElement.dataset.touchClickPending = "true"
+        window.setTimeout(() => {
+            delete boardElement.dataset.touchClickPending
+        }, 0)
+
+        if (col !== null) {
+            const row = board.getFirstEmptyFieldInCol(col)
+            if (row !== null) {
+                setCurrentPlayerPiece(board, row, col)
+            }
+        }
+    }
+
+    const onPointerCancel = event => {
+        const boardElement = event.currentTarget
+        if (event.pointerType === "touch" && boardElement.dataset.activePointer === String(event.pointerId)) {
+            delete boardElement.dataset.activeColumn
+            delete boardElement.dataset.activePointer
+        }
+    }
+
     return ["div", {className: "boardFrame"},
-        ["table", {className: "board", onContextMenu: event => event.preventDefault()}, content]
+        ["table", {
+            className: "board",
+            onContextMenu: event => event.preventDefault(),
+            onPointerDown,
+            onPointerMove,
+            onPointerUp,
+            onPointerCancel
+        }, content]
     ]
 })
