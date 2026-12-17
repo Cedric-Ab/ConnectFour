@@ -34,8 +34,22 @@ describe("ServerStorageHandler", () => {
 
         await expect(new Persistance().server.has("board")).resolves.toBe(true);
 
-        global.fetch.mockResolvedValueOnce({ok: false, status: 404});
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 404,
+            headers: {get: () => "application/json; charset=utf-8"}
+        });
         await expect(new Persistance().server.has("board")).resolves.toBe(false);
+    });
+
+    it("rejects an HTML 404 response from a static host without an API", async () => {
+        global.fetch.mockResolvedValueOnce({
+            ok: false,
+            status: 404,
+            headers: {get: () => "text/html; charset=utf-8"}
+        });
+
+        await expect(new Persistance().server.has("board")).rejects.toThrow("Server API is unavailable");
     });
 
     it("rejects server presence checks for HTTP and network errors", async () => {
