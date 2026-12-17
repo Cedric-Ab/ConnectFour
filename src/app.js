@@ -16,26 +16,65 @@ const Main = sjdon(function ({model}) {
     ]
 })
 
-const BoardState = sjdon(() => {
-    const kill = board => board._state.map(row =>
-        row.map(value => value === null ? null : PLAYERS.indexOf(value))
+const kill = board => board._state.map(row =>
+    row.map(value => value === null ? null : PLAYERS.indexOf(value))
+)
+const revive = state => {
+    if (!Board._isValidBoardGrid(state)) return null
+    state = state.map(row =>
+        row.map(value => value === null ? null : PLAYERS[value] ?? undefined)
     )
-    const revive = state => {
-        if (!Board._isValidBoardGrid(state)) return null
-        state = state.map(row =>
-            row.map(value => value === null ? null : PLAYERS[value] ?? undefined)
-        )
-        if (!Board._isValidBoardContent(state)) return null
-        return new Board(state)
-    }
+    if (!Board._isValidBoardContent(state)) return null
+    return new Board(state)
+}
 
+const BoardState = sjdon(({persistance, availability, onSuccessfulSave, onServerSaveError}) => {
     const [state, setState] = React.useState(new Board())
-    const persistance = React.useRef(new Persistance(kill, revive)).current
     const undo = React.useRef([]).current
     const redo = React.useRef([]).current
 
-    const model = new Model(state, setState, persistance, undo, redo)
+    const model = new Model(state, setState, persistance, undo, redo, availability, onSuccessfulSave, onServerSaveError)
     return [Main, {model}]
 })
 
-export const App = sjdon(() => ["div", {className: "appShell"}, ["h1", "Connect Four"], [BoardState]])
+const StorageState = sjdon(() => {
+    const [localAvailability, setLocalAvailability] = React.useState("checking")
+    const [serverAvailability, setServerAvailability] = React.useState("checking")
+    const [persistance] = React.useState(() => new Persistance(kill, revive))
+
+    React.useEffect(() => {
+        let isMounted = true
+        const checkAvailability = (handler, setAvailability) => {
+            handler.has("board").then(
+                exists => {
+                    if (isMounted) {
+                        setAvailability(current => current === "checking" ? (exists ? "available" : "empty") : current)
+                    }
+                },
+                () => {
+                    if (isMounted) {
+                        setAvailability(current => current === "checking" ? "error" : current)
+                    }
+                }
+            )
+        }
+
+        checkAvailability(persistance.local, setLocalAvailability)
+        checkAvailability(persistance.server, setServerAvailability)
+
+        return () => {
+            isMounted = false
+        }
+    }, [persistance])
+
+    const onSuccessfulSave = storage => {
+        if (storage === "local") setLocalAvailability("available")
+        if (storage === "server") setServerAvailability("available")
+    }
+    const onServerSaveError = () => setServerAvailability("error")
+    const availability = {local: localAvailability, server: serverAvailability}
+
+    return [BoardState, {persistance, availability, onSuccessfulSave, onServerSaveError}]
+})
+
+export const App = sjdon(() => ["div", {className: "appShell"}, ["h1", "Connect Four"], [StorageState]])

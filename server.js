@@ -102,10 +102,8 @@ app.delete("/api/data/:id", function (req, res, next) {
 //
 app.put("/api/data/:id", function (req, res, next) {
   const id = req.params.id
-  if (data[id]) {
-    data[id] = req.body
-    res.send(req.body)
-  } else next()
+  data[id] = req.body
+  res.send(req.body)
 })
 
 //  Middleware mit vier Argumenten wird zur Fehlerbehandlung verwendet
@@ -123,5 +121,9 @@ app.use(function (req, res) {
   res.send({ error: "not found" })
 })
 
-app.listen(3000)
-console.log("Express started on port 3000")
+module.exports = app
+
+if (require.main === module) {
+  app.listen(3000)
+  console.log("Express started on port 3000")
+}

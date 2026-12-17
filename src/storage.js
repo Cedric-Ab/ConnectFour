@@ -1,8 +1,12 @@
 const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || window.location.origin;
 
 class StorageHandler {
-    async get(key) {
-        throw new Error("StorageHandler.get() must be implemented by subclasses")
+    async has(key) {
+        throw new Error("StorageHandler.has() must be implemented by subclasses")
+    }
+
+    async load(key) {
+        throw new Error("StorageHandler.load() must be implemented by subclasses")
     }
 
     async save(key, value) {
@@ -18,7 +22,18 @@ class LocalStorageHandler extends StorageHandler {
         this._storageMode = storageMode === undefined ? LocalStorageHandler.getDefaultStorageMode() : storageMode;
     }
 
-    async get(key) {
+    async has(key) {
+        if (this._storageMode === null) {
+            throw new Error("Storage is unavailable")
+        }
+        try {
+            return this._storageMode.getItem(key) !== null
+        } catch {
+            throw new Error("Storage is unavailable")
+        }
+    }
+
+    async load(key) {
         return new Promise((resolve, reject) => {
             if (this._storageMode === null) {
                 return reject("Storage is unavailable")
@@ -67,7 +82,19 @@ class ServerStorageHandler extends StorageHandler {
         return endpoint.toString();
     }
 
-    async get(key) {
+    async has(key) {
+        return fetch(this._buildUrl(key), {
+            method: "GET",
+            headers: {"Content-Type": "application/json"}
+        })
+            .then(r => {
+                if (r.status === 404) return false
+                if (!r.ok) throw new Error(`${r.status} ${r.statusText}`)
+                return true
+            })
+    }
+
+    async load(key) {
         return fetch(this._buildUrl(key), {
             method: "GET",
             headers: {"Content-Type": "application/json"}
@@ -81,7 +108,7 @@ class ServerStorageHandler extends StorageHandler {
 
     async save(key, value) {
         return fetch(this._buildUrl(key), {
-            method: "POST",
+            method: "PUT",
             headers: {"Content-Type": "application/json"},
             body: JSON.stringify(value)
         })
@@ -103,9 +130,13 @@ class StorageHandlerWrapper extends StorageHandler {
         this._revive = revive;
     }
 
-    async get(key) {
-        const result = await this._handler.get(key);
+    async load(key) {
+        const result = await this._handler.load(key);
         return result === null ? null : this._revive(result);
+    }
+
+    async has(key) {
+        return this._handler.has(key);
     }
 
     async save(key, value) {

@@ -13,32 +13,39 @@ export class Model {
 
     _persistance
 
+    _storageAvailability
+    _onSuccessfulSave
+    _onServerSaveError
+
     _undoStack
     _redoStack
 
-    constructor(board, setBoard, persistance, undo, redo) {
+    constructor(board, setBoard, persistance, undo, redo, storageAvailability = {}, onSuccessfulSave = () => {}, onServerSaveError = () => {}) {
         this._board = board
         this._setBoard = setBoard
         this._persistance = persistance
+        this._storageAvailability = storageAvailability
+        this._onSuccessfulSave = onSuccessfulSave
+        this._onServerSaveError = onServerSaveError
         this._undoStack = undo
         this._redoStack = redo
 
         this.loadLocal = new ModelAction(
-            () => true,
+            () => this._storageAvailability.local === "available",
             this._load.bind(this, this._persistance.local)
         )
         this.saveLocal = new ModelAction(
             () => true,
-            this._save.bind(this, this._persistance.local)
+            this._save.bind(this, this._persistance.local, "local")
         )
 
         this.loadServer = new ModelAction(
-            () => true,
+            () => this._storageAvailability.server === "available",
             this._load.bind(this, this._persistance.server)
         )
         this.saveServer = new ModelAction(
-            () => true,
-            this._save.bind(this, this._persistance.server)
+            () => this._storageAvailability.server === "available" || this._storageAvailability.server === "empty",
+            this._save.bind(this, this._persistance.server, "server")
         )
     }
 
@@ -98,7 +105,7 @@ export class Model {
     )
 
     _load = (handler) => {
-        return handler.get("board")
+        return handler.load("board")
             .then(board => {
                 if (board === null || board === undefined) {
                     throw new Error("No board found in storage")
@@ -106,7 +113,15 @@ export class Model {
             })
             .then(board => this._setBoardTracked(board))
     }
-    _save = (handler) => handler.save("board", this._board)
+    _save = (handler, storage) => handler.save("board", this._board)
+        .then(result => {
+            this._onSuccessfulSave(storage)
+            return result
+        })
+        .catch(error => {
+            if (storage === "server") this._onServerSaveError(error)
+            throw error
+        })
 
     log() {
         console.log("======= Board ======")
