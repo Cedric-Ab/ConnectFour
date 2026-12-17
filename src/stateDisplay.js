@@ -3,8 +3,8 @@ import {sjdon} from "./sjdon";
 const CurrentPlayerDisplay = sjdon(({board}) => {
     const currentPlayer = board.getCurrentPlayer()
     return ["div", {className: "currentPlayerDisplay", "data-player": currentPlayer ? currentPlayer.shortName : "none"},
-        ["span", {className: "statusLabel"}, "Current turn"],
-        ["span", {className: "statusMessage"}, `It's ${currentPlayer.longName || "no one"}s Turn`]
+        ["span", {className: "statusLabel"}, "Turn"],
+        ["span", {className: "statusMessage"}, `${currentPlayer.longName || "No one"} to move`]
     ]
 })
 
