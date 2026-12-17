@@ -27,3 +27,7 @@ A two-player Connect Four game on a 7 × 6 board. Players take turns dropping re
 The interface is built with React and the project's SJDON renderer. The `Board` model contains the game rules; a React state hook holds the current board, while the game model coordinates moves, history, and persistence. The UI is split into board, status, and control components.
 
 Local saves use the browser's local storage. Server saves use the Express API; its sample data store is in memory and is cleared when the server restarts, so server storage requires a running API and is not durable across restarts.
+
+### Deployment
+
+GitHub Pages hosts only the frontend, not the Express API. To enable server saves, deploy the API separately and set `REACT_APP_API_BASE_URL` to its base URL when building the frontend; the API must allow requests from the frontend origin. Without this setting, server storage is unavailable and its save/load controls remain disabled. Local storage works without an API.
