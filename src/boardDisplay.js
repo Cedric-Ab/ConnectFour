@@ -14,6 +14,20 @@ const getColumnAtPoint = (boardElement, event) => {
     return cell && boardElement.contains(cell) ? cell.cellIndex : null
 }
 
+const clearTouchClickPending = boardElement => {
+    if (boardElement.dataset.touchClickTimeout !== undefined) {
+        window.clearTimeout(Number(boardElement.dataset.touchClickTimeout))
+        delete boardElement.dataset.touchClickTimeout
+    }
+    delete boardElement.dataset.touchClickPending
+}
+
+const setTouchClickPending = boardElement => {
+    clearTouchClickPending(boardElement)
+    boardElement.dataset.touchClickPending = "true"
+    boardElement.dataset.touchClickTimeout = window.setTimeout(() => clearTouchClickPending(boardElement), 750)
+}
+
 const Cell = sjdon(({board, row, col}) => {
     const value = board.get(row, col)
 
@@ -26,7 +40,7 @@ const Cell = sjdon(({board, row, col}) => {
     const onClick = (event) => {
         const boardElement = event.currentTarget.closest(".board")
         if (boardElement?.dataset.touchClickPending === "true") {
-            delete boardElement.dataset.touchClickPending
+            clearTouchClickPending(boardElement)
             return
         }
 
@@ -60,6 +74,7 @@ export const BoardDisplay = sjdon(({board}) => {
 
     const onPointerDown = event => {
         const boardElement = event.currentTarget
+        clearTouchClickPending(boardElement)
         if (event.pointerType !== "touch") {
             delete boardElement.dataset.touchInput
             return
@@ -104,10 +119,7 @@ export const BoardDisplay = sjdon(({board}) => {
         const col = getColumnAtPoint(boardElement, event)
         delete boardElement.dataset.activeColumn
         delete boardElement.dataset.activePointer
-        boardElement.dataset.touchClickPending = "true"
-        window.setTimeout(() => {
-            delete boardElement.dataset.touchClickPending
-        }, 0)
+        setTouchClickPending(boardElement)
 
         if (col !== null) {
             const row = board.getFirstEmptyFieldInCol(col)
