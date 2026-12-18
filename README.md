@@ -20,7 +20,7 @@ A two-player Connect Four game on a 7 × 6 board. Players take turns dropping re
 - Turn, winner, and draw status are shown as the game progresses.
 - Undo and redo support multiple moves; Restart begins a fresh game.
 - Save and load a board in browser storage, or use the optional server storage.
-- Responsive layout and touch-friendly board interaction.
+- Responsive layout and (mostly) touch-friendly board interaction.
 
 ### Implementation
 
